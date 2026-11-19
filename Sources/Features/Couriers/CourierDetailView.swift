@@ -243,7 +243,7 @@ struct CourierDetailView: View {
     /// Ответ любой ручки курьера — его карточка целиком: подставляем без лишнего запроса.
     private func applied(_ res: JSON) async {
         if res["user_id"].int == id {
-            loader.data = res
+            loader.set(res)
         } else {
             await loader.load()
         }

@@ -125,7 +125,8 @@ struct EmailHealthRootView: View {
             return email + " (пользователь #" + String(uid) + " " + item["user_name"].stringValue + ")"
         }
         resultNote = "Добавлено: " + names.joined(separator: ", ")
-        bounceText = ""
+        // Поле очищаем, только если за время запроса в нём ничего не изменили.
+        if bounceText.trimmingCharacters(in: .whitespacesAndNewlines) == text { bounceText = "" }
         await model.refresh()
     }
 
@@ -134,7 +135,7 @@ struct EmailHealthRootView: View {
         guard !email.isEmpty else { return }
         let res = try await API.shared.post("/api/admin/email-health/suppress", body: ["email": email])
         resultNote = "Заблокирован адрес: " + (res["email"].nonEmptyString ?? email)
-        oneEmail = ""
+        if oneEmail.trimmingCharacters(in: .whitespacesAndNewlines) == email { oneEmail = "" }
         await model.refresh()
     }
 

@@ -159,6 +159,7 @@ struct PagesEditorView: View {
         let c = content
         let id = pageId
         let done = onSaved
+        let titleBefore = title
         busy = true
         error = nil
         Task { @MainActor in
@@ -166,7 +167,8 @@ struct PagesEditorView: View {
                 let payload: [String: Any?] = ["title": t, "content": c]
                 if let id = id {
                     try await API.shared.put("/api/admin/pages/" + String(id), body: payload)
-                    title = t
+                    // Заголовок правили, пока шло сохранение, — не перезаписываем набранное.
+                    if title == titleBefore { title = t }
                     savedTitle = t
                     savedContent = c
                     Haptics.success()

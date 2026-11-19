@@ -135,6 +135,14 @@ final class ObjectLoader: ObservableObject {
         if state == .idle { await load() }
     }
 
+    /// Подставить свежие данные из ответа действия: идущее обновление (начатое до действия) устарело
+    /// и поверх них не ляжет.
+    func set(_ value: JSON) {
+        generation += 1
+        data = value
+        if state != .loaded { state = .loaded }
+    }
+
     /// Загрузить заново. Пока данные есть, спиннер не показывается (обновление «тихое»).
     func load() async {
         generation += 1

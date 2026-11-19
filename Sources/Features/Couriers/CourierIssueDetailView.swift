@@ -26,6 +26,8 @@ struct CourierIssueDetailView: View {
     let onMissing: () -> Void
 
     @State private var item: JSON = .null
+    /// Номер перечитывания: ответ действия (resolve) делает идущее чтение устаревшим.
+    @State private var gen = 0
     @State private var state: LoadState = .idle
     /// Ошибка повторной загрузки (на экране прежние данные).
     @State private var refreshError: String?
@@ -102,8 +104,12 @@ struct CourierIssueDetailView: View {
     /// Загрузить запись. 404 при первой загрузке — к вкладке (onMissing), один раз.
     private func load() async {
         if item.isNull { state = .loading }
+        gen += 1
+        let my = gen
         do {
             let j = try await API.shared.get(base)
+            // Пока читали, действие (resolve) уже подставило свежую запись — старый ответ её не затирает.
+            guard my == gen else { return }
             guard j.isObject else {
                 if item.isNull { state = .empty(nil) }
                 return
@@ -116,6 +122,7 @@ struct CourierIssueDetailView: View {
                 if state == .loading { state = .idle }  // task отменён: без сброса спиннер навсегда
                 return
             }
+            guard my == gen else { return }
             let text = APIError.describe(error)
             if item.isNull {
                 state = .failed(text)
@@ -184,6 +191,7 @@ struct CourierIssueDetailView: View {
             throw error
         }
         if res.isObject && res.id != nil {
+            gen += 1
             item = res
         } else {
             Task { await load() }
