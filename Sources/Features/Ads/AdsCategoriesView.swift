@@ -63,9 +63,9 @@ struct AdsCategoriesScreen: View {
         let price = Fmt.money(d["default_price"])
         let days = d["default_days"].stringValue
         let grace = d["grace_days"].stringValue
-        return "Цена по умолчанию для всей доски — " + price + ", срок " + days
-            + " дней, удаление через " + grace
-            + " дней после истечения (меняется в «Настройках»). Пустая цена у категории — «как у родителя»."
+        let daysText = Int(days).map { Fmt.plural($0, "день", "дня", "дней") } ?? "\(days) дней"
+        let graceText = Int(grace).map { Fmt.plural($0, "день", "дня", "дней") } ?? "\(grace) дней"
+        return "Цена по умолчанию для всей доски — \(price), срок \(daysText), удаление через \(graceText) после истечения (меняется в «Настройках»). Пустая цена у категории — «как у родителя»."
     }
 
     private func editor(_ c: JSON?) -> some View {
