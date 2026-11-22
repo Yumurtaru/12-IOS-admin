@@ -52,28 +52,28 @@ struct RegistrationDetailView: View {
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .task { if state == .idle { await find() } }
+        // Потянуть вниз — перечитать заявку (её могли рассмотреть на сайте или другой админ).
+        .refreshable { await find() }
         // Один .sheet(item:) на все листы: несколько .sheet на одной вью не гарантированы.
         .sheet(item: sheetBinding) { kind in
             switch kind {
             case .approve:
-                RegistrationApproveSheet(regId: id, regName: name) { result in
-                    applyApproved(result)
-                }
+                RegistrationApproveSheet(regId: id, regName: name,
+                                         onApproved: { result in applyApproved(result) },
+                                         onStale: { reloadIfStale($0) })
             case .moreInfo:
                 TextInputSheet(title: "Запросить данные",
                                message: "Что нужно уточнить? Текст уйдёт заявителю на почту.",
                                placeholder: "Например: пришлите ИНН и адрес точки",
                                multiline: true, submitTitle: "Отправить запрос") { text in
-                    try await API.shared.post("/api/admin/registrations/" + String(id) + "/more-info", body: ["message": text])
-                    applyDecision(status: "more_info_needed", note: text)
+                    try await sendMoreInfo(text)
                 }
             case .reject:
                 TextInputSheet(title: "Отклонить заявку",
                                message: "Причина отказа уйдёт заявителю на почту.",
                                placeholder: "Например: деятельность не подходит площадке",
                                multiline: true, submitTitle: "Отклонить", destructive: true) { text in
-                    try await API.shared.post("/api/admin/registrations/" + String(id) + "/reject", body: ["reason": text])
-                    applyDecision(status: "rejected", note: text)
+                    try await sendReject(text)
                 }
             }
         }
@@ -177,6 +177,34 @@ struct RegistrationDetailView: View {
     }
 
     // MARK: - Действия
+
+    private func sendMoreInfo(_ text: String) async throws {
+        do {
+            try await API.shared.post("/api/admin/registrations/" + String(id) + "/more-info", body: ["message": text])
+        } catch {
+            reloadIfStale(error)
+            throw error
+        }
+        applyDecision(status: "more_info_needed", note: text)
+    }
+
+    private func sendReject(_ text: String) async throws {
+        do {
+            try await API.shared.post("/api/admin/registrations/" + String(id) + "/reject", body: ["reason": text])
+        } catch {
+            reloadIfStale(error)
+            throw error
+        }
+        applyDecision(status: "rejected", note: text)
+    }
+
+    /// Сервер отвечает 400/409 «заявка уже рассмотрена» (auth_seller.php): карточка устарела —
+    /// перечитываем, чтобы кнопки решения исчезли. Текст ошибки остаётся в листе.
+    private func reloadIfStale(_ error: Error) {
+        guard let e = error as? APIError, e.status == 400 || e.status == 409 else { return }
+        Task { await find() }
+        afterAction()
+    }
 
     private func applyDecision(status newStatus: String, note: String) {
         reg = ShopsLabels.patched(reg, ["status": .string(newStatus), "admin_note": .string(note),
@@ -361,6 +389,8 @@ struct RegistrationApproveSheet: View {
     let regId: Int
     let regName: String
     let onApproved: (JSON) -> Void
+    /// Сервер ответил 400/409 (заявка уже рассмотрена) — карточка перечитывается.
+    var onStale: (Error) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
     @State private var commissionType = "percent"
@@ -480,6 +510,7 @@ struct RegistrationApproveSheet: View {
         let sendBody = payload
         let path = "/api/admin/registrations/" + String(regId) + "/approve"
         let done = onApproved
+        let stale = onStale
         Task { @MainActor in
             do {
                 let res = try await API.shared.post(path, body: sendBody)
@@ -492,6 +523,7 @@ struct RegistrationApproveSheet: View {
                 if !APIError.isCancellation(error) {
                     Haptics.error()
                     self.error = APIError.describe(error)
+                    stale(error)
                 }
             }
         }
