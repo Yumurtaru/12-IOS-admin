@@ -221,9 +221,14 @@ struct ErrorBanner: View {
                     .buttonStyle(.borderless)
             }
             if let d = dismiss {
-                Button(action: d) { Image(systemName: "xmark") }
+                Button(action: d) {
+                    Image(systemName: "xmark")
+                        // Зона нажатия 44×44 без смены вида: форма шире картинки.
+                        .contentShape(Rectangle().inset(by: -14))
+                }
                     .font(.footnote)
                     .buttonStyle(.borderless)
+                    .accessibilityLabel("Закрыть")
             }
         }
         .padding(10)

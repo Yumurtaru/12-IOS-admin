@@ -141,6 +141,7 @@ struct SupportTicketView: View {
         }
         .foregroundColor(canSend ? Brand.accent : Brand.muted)
         .disabled(!canSend)
+        .accessibilityLabel("Отправить")
     }
 
     private func send() {

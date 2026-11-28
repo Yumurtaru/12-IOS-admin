@@ -196,6 +196,7 @@ struct ShopSupportComposer: View {
         }
         .foregroundColor(model.canSend ? Brand.accent : Brand.muted)
         .disabled(!model.canSend)
+        .accessibilityLabel("Отправить")
     }
 
     /// Счётчик символов — только у предела (за 300 до него и дальше).
@@ -231,6 +232,7 @@ struct ShopSupportAttachmentChip: View {
                     .foregroundColor(Brand.muted)
             }
             .buttonStyle(.borderless)
+            .accessibilityLabel("Убрать вложение")
         }
         .padding(8)
         .background(Brand.card)

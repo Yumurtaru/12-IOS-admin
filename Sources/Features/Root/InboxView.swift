@@ -56,6 +56,7 @@ struct InboxView: View {
                         Button {
                             Task { await notifier.refresh(force: true) }
                         } label: { Image(systemName: "arrow.clockwise") }
+                        .accessibilityLabel("Обновить")
                     }
                 }
             }
