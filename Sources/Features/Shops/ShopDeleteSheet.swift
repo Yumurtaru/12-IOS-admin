@@ -259,10 +259,11 @@ struct ShopDeleteSheet: View {
                 busy = false
                 let deletedName = res["name"].nonEmptyString ?? fallbackName
                 // Короткими частями — длинная цепочка `+` с перегруженным Fmt.number тяжела для проверки типов.
-                let tables: String = Fmt.number(res["tables"])
-                let files: String = Fmt.number(res["files"])
+                // Нет числа в ответе — «— таблиц», как раньше.
+                let tables: String = res["tables"].int.map { Fmt.plural($0, "таблица", "таблицы", "таблиц") } ?? (Fmt.number(res["tables"]) + " таблиц")
+                let files: String = res["files"].int.map { Fmt.plural($0, "файл", "файла", "файлов") } ?? (Fmt.number(res["files"]) + " файлов")
                 let head: String = "«" + deletedName + "»: "
-                let text: String = head + tables + " таблиц, " + files + " файлов."
+                let text: String = head + tables + ", " + files + "."
                 done(text)
                 dismiss()
                 Task { await Notifier.shared.refresh(force: true) }

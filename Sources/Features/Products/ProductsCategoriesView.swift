@@ -222,6 +222,10 @@ struct ProductsCategoryEditView: View {
 
     private var categoryId: Int? { category?.id }
     private var isNew: Bool { categoryId == nil }
+    private var sortInvalid: Bool {
+        let o = sortText.trimmingCharacters(in: .whitespaces)
+        return !o.isEmpty && Int(o) == nil
+    }
 
     var body: some View {
         Form {
@@ -243,7 +247,7 @@ struct ProductsCategoryEditView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 ActionButton("Сохранить", style: .plain) { try await save() }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || uploading)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || uploading || sortInvalid)
             }
         }
         .sheet(isPresented: $pickPhoto) {
@@ -331,7 +335,7 @@ struct ProductsCategoryEditView: View {
         var b: [String: Any?] = [
             "name": name.trimmingCharacters(in: .whitespacesAndNewlines),
             "image": trimmedImage,
-            "sort_order": Int(sortText.trimmingCharacters(in: .whitespaces)) ?? 0,
+            "sort_order": Int(sortText.trimmingCharacters(in: .whitespaces)) ?? (category?["sort_order"].intValue ?? 0),
             "is_active": isActive,
         ]
         if withLinks {

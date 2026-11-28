@@ -205,7 +205,9 @@ struct DatabaseTableRow: View {
 
     private var meta: String {
         var parts: [String] = []
-        parts.append("~" + Fmt.number(table["rows_est"]) + " строк")
+        // Нет оценки — «~— строк», как раньше.
+        if let n = table["rows_est"].int { parts.append("~" + Fmt.plural(n, "строка", "строки", "строк")) }
+        else { parts.append("~" + Fmt.number(table["rows_est"]) + " строк") }
         parts.append(DatabaseFmt.size(table["bytes"]))
         if let e = table["engine"].nonEmptyString { parts.append(e) }
         if let c = table["collation"].nonEmptyString { parts.append(c) }

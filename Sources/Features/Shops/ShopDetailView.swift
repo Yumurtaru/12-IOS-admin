@@ -426,7 +426,7 @@ struct ShopDetailStatsSection: View {
 
     private var ratingText: String {
         let r = st["rating"].double ?? 0
-        return String(format: "%.2f ★", r)
+        return String(format: "%.2f ★", r).replacingOccurrences(of: ".", with: ",")
     }
 
     var body: some View {

@@ -226,7 +226,16 @@ struct AdsCategoryEditView: View {
         return ActionButton("Сохранить", style: .plain, confirm: confirm) {
             try await save()
         }
-        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !formNumbersValid)
+    }
+
+    /// Непустые цена и порядок должны разбираться, иначе «Сохранить» недоступно.
+    private var formNumbersValid: Bool {
+        let p = trimmed(price)
+        if !p.isEmpty && Fmt.parseDecimal(p) == nil { return false }
+        let o = trimmed(sortText)
+        if !o.isEmpty && Int(o) == nil { return false }
+        return true
     }
 
     private var mainSection: some View {
@@ -324,7 +333,7 @@ struct AdsCategoryEditView: View {
             "days_valid": trimmed(days),
             "max_photos": trimmed(photos),
             "icon": trimmed(icon),
-            "sort_order": Int(trimmed(sortText)) ?? 0,
+            "sort_order": Int(trimmed(sortText)) ?? (category?["sort_order"].intValue ?? 0),
             "is_active": isActive,
             "allow_price": allowPrice,
         ]
