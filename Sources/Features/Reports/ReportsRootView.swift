@@ -350,12 +350,10 @@ enum ReportsCSV {
         }
         let text = "\u{FEFF}" + lines.joined(separator: "\r\n")
         let file = name + "_" + Fmt.ymd(Date()) + ".csv"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(file)
         guard let data = text.data(using: .utf8) else {
             throw APIError.badResponse("Не удалось подготовить файл")
         }
-        try data.write(to: url, options: .atomic)
-        return url
+        return try TempFiles.write(data, name: file)
     }
 }
 

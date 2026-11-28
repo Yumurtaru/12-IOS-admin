@@ -47,6 +47,7 @@ final class Session: ObservableObject {
     var lastEmail: String { UserDefaults.standard.string(forKey: emailKey) ?? "" }
 
     private init() {
+        TempFiles.clearAll()
         let hasToken = TokenStore.shared.accessToken != nil
         state = hasToken ? .loggedIn : .loggedOut
         if hasToken, let data = UserDefaults.standard.data(forKey: userKey), let u = JSON.parse(data) {
@@ -84,6 +85,9 @@ final class Session: ObservableObject {
     func signOut() async {
         var body: [String: Any?] = [:]
         if let token = AdminPush.deviceToken { body["push_token"] = token }
+        // Cookie refresh_token после входа удаляется (не лежит на диске) — серверу передаём его в теле,
+        // как продавец и курьер: иначе сессия закрывалась бы только по sid из access-токена.
+        if let rt = TokenStore.shared.refreshToken, !rt.isEmpty { body["refresh_token"] = rt }
         _ = try? await API.shared.request("POST", "/api/v1/auth/logout", body: body, timeout: 8)   // короткое ожидание: выход не должен висеть до 30 с (+refresh) при плохой связи
         // Только при своём «Выйти» (при истёкшей сессии вернётся тот же человек и доведёт операцию).
         MoneyOpStore.clearAll()
@@ -124,6 +128,8 @@ final class Session: ObservableObject {
     private func completeLogin(token: String, user u: JSON) {
         let refresh = API.cookieValue("refresh_token")
         TokenStore.shared.save(access: token, refresh: refresh)
+        // refresh-токен теперь в Keychain; cookie со сроком жизни не должна лежать на диске.
+        API.deleteCookie("refresh_token")
         user = u
         persistUser(u)
         notice = nil
@@ -141,6 +147,7 @@ final class Session: ObservableObject {
     private func wipe(notice text: String?) {
         TokenStore.shared.clear()
         API.clearCookies()
+        TempFiles.clearAll()
         UserDefaults.standard.removeObject(forKey: userKey)
         user = .null
         // Токен на сервере погашен (выход) — снова нужны локальные баннеры до новой регистрации.

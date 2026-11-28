@@ -231,7 +231,7 @@ struct TOTPStepView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack {
                 Button {
-                    UIPasteboard.general.string = setupSecret
+                    ShopCredentials.copySecret(setupSecret)
                     copied = true
                     Haptics.tap()
                 } label: {

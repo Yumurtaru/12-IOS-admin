@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        InstallMark.checkOnce()   // новая установка после удаления: токены Keychain прежнего человека стираются
         Notifier.registerBackgroundTask()
         Task { @MainActor in
             await Notifier.shared.refreshAuthorization()

@@ -15,7 +15,13 @@ struct ShareSheet: UIViewControllerRepresentable {
     init(items: [Any]) { self.items = items }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        // Окно закрыто (отправили или отменили) — временные файлы базы/CSV больше не нужны.
+        let urls = items.compactMap { $0 as? URL }
+        vc.completionWithItemsHandler = { _, _, _, _ in
+            for u in urls { TempFiles.remove(u) }
+        }
+        return vc
     }
 
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}

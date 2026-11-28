@@ -304,10 +304,13 @@ final class API {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if (200..<300).contains(status) {
                 let name = suggestedName ?? response.suggestedFilename ?? "file"
-                let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let dest = dir.appendingPathComponent(name)
+                let dir = TempFiles.newFolder()
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                        attributes: [.protectionKey: FileProtectionType.complete])
+                let clean = (name as NSString).lastPathComponent
+                let dest = dir.appendingPathComponent(clean.isEmpty ? "file" : clean)
                 try FileManager.default.moveItem(at: tmp, to: dest)
+                try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: dest.path)
                 return dest
             }
             let data = (try? Data(contentsOf: tmp)) ?? Data()
@@ -424,6 +427,7 @@ final class API {
             guard let token = res.data["token"].nonEmptyString else { return .rejected }
             TokenStore.shared.save(access: token, refresh: nil)
             API.syncAccessCookie(token)
+            API.deleteCookie("refresh_token")
             return .refreshed
         } catch let e as APIError {
             switch e {
@@ -460,6 +464,13 @@ final class API {
     static func cookieValue(_ name: String) -> String? {
         let all = HTTPCookieStorage.shared.cookies(for: baseURL) ?? []
         return all.first(where: { $0.name == name && !$0.value.isEmpty })?.value
+    }
+
+    /// Удалить cookie сайта по имени (refresh_token: у него есть срок жизни — cookie попала бы на диск и в резервную копию;
+    /// продление шлёт токен в теле, из Keychain).
+    static func deleteCookie(_ name: String) {
+        let storage = HTTPCookieStorage.shared
+        for c in storage.cookies(for: baseURL) ?? [] where c.name == name { storage.deleteCookie(c) }
     }
 
     /// Стереть все cookie сайта (выход).
@@ -588,5 +599,42 @@ actor TokenRefresher {
         let result = await t.value
         inFlight = nil
         return result
+    }
+}
+
+/// Скачанные базы и CSV: tmp/AdminFiles/<UUID>/файл. Файл закрыт (complete protection), удаляется после
+/// закрытия окна «Поделиться», при выходе и при запуске.
+enum TempFiles {
+    static var root: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("AdminFiles", isDirectory: true)
+    }
+
+    /// Адрес новой подпапки (создаёт вызывающий).
+    static func newFolder() -> URL {
+        root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    /// Записать данные файлом `name` в новую подпапку с защитой complete.
+    static func write(_ data: Data, name: String) throws -> URL {
+        let dir = newFolder()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: FileProtectionType.complete])
+        let clean = (name as NSString).lastPathComponent
+        let url = dir.appendingPathComponent(clean.isEmpty ? "file" : clean)
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        return url
+    }
+
+    /// Удалить файл (с его подпапкой), если он лежит в нашей папке.
+    static func remove(_ url: URL) {
+        let rootPath = root.standardizedFileURL.path
+        let dir = url.deletingLastPathComponent().standardizedFileURL
+        guard dir.path.hasPrefix(rootPath + "/") else { return }
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// Стереть всё (выход, запуск).
+    static func clearAll() {
+        try? FileManager.default.removeItem(at: root)
     }
 }

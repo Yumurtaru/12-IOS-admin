@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import UIKit
 
 /// Хранение секретов в Keychain (не в UserDefaults): токены админа — ключи от всей площадки.
 enum Keychain {
@@ -72,6 +73,13 @@ final class TokenStore {
 
     private func loadIfNeeded() {
         if loaded { return }
+        // До первого чтения токенов: новая установка — стереть то, что пережило удаление приложения;
+        // вошедшие раньше: refresh из cookie на диске — в Keychain, cookie удалить.
+        InstallMark.checkOnce()
+        if Keychain.get(.refreshToken) == nil, let rt = API.cookieValue("refresh_token") {
+            Keychain.set(rt, for: .refreshToken)
+        }
+        API.deleteCookie("refresh_token")
         access = Keychain.get(.accessToken)
         refresh = Keychain.get(.refreshToken)
         loaded = true
@@ -110,5 +118,41 @@ final class TokenStore {
         access = nil
         refresh = nil
         Keychain.clearAll()
+    }
+}
+
+/// Первый запуск после установки. Keychain переживает удаление приложения (UserDefaults и Application Support — нет):
+/// после переустановки открывался вход прежнего человека. Метки нет и нет признаков прежней версии
+/// (ключи UserDefaults сессии и блокировки, файл номера установки) — новая установка: токены стираются, ставится метка.
+/// Есть признак — обновление: вход сохраняется, метка ставится.
+enum InstallMark {
+    static let key = "admin.installed"
+    /// Ключи UserDefaults прежних версий.
+    static let priorKeys: Set<String> = ["admin.session.user", "admin.lock.enabled", "admin.session.lastEmail"]
+
+    /// true — новая установка: стереть Keychain.
+    static func isFreshInstall(marked: Bool, defaultsKeys: [String], installFileExists: Bool) -> Bool {
+        if marked || installFileExists { return false }
+        return !defaultsKeys.contains { priorKeys.contains($0) }
+    }
+
+    private static var done = false
+
+    /// Один раз за запуск, только на главном потоке и при доступных данных (до первой разблокировки UserDefaults закрыт
+    /// и выглядит пустым - вошедшего стёрло бы по ошибке; тогда проверка повторится позже).
+    static func checkOnce() {
+        guard !done, Thread.isMainThread, UIApplication.shared.isProtectedDataAvailable else { return }
+        done = true
+        run(wipe: { Keychain.clearAll() })
+    }
+
+    /// Проверить один раз за запуск: новая установка — wipe(), затем метка.
+    static func run(defaults: UserDefaults = .standard, wipe: () -> Void) {
+        if defaults.bool(forKey: key) { return }
+        let fileExists = InstallInfo.fileURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        if isFreshInstall(marked: false, defaultsKeys: Array(defaults.dictionaryRepresentation().keys), installFileExists: fileExists) {
+            wipe()
+        }
+        defaults.set(true, forKey: key)
     }
 }
