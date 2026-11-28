@@ -20,9 +20,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await Notifier.shared.refreshAuthorization()
             await AdminPush.registerForRemoteIfAuthorized()
         }
-        if let remote = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
-            Task { @MainActor in AppRouter.shared.handleNotification(userInfo: remote) }
-        }
+        // Холодный старт по тапу на уведомление: iOS сама вызовет
+        // userNotificationCenter(_:didReceive:) — делегат назначен выше, до конца запуска.
+        // launchOptions[.remoteNotification] не разбираем: тап открывал раздел дважды.
         return true
     }
 
@@ -77,9 +77,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // refresh(force:) — 5–9 запросов, у фонового push ~30 с: гонка с таймером 25 с,
+        // completionHandler — ровно один раз, проигравшая задача отменяется.
         Task { @MainActor in
-            await Notifier.shared.refresh(force: true)
-            completionHandler(.newData)
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await Notifier.shared.refresh(force: true) }
+                group.addTask { _ = try? await Task.sleep(nanoseconds: 25_000_000_000) }
+                _ = await group.next()
+                // Ответ системе — сразу по первому результату: группа ещё ждёт отменённую задачу,
+                // а она может не отреагировать на отмену вовремя.
+                completionHandler(.newData)
+                group.cancelAll()
+            }
         }
     }
 }

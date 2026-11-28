@@ -312,6 +312,7 @@ final class Notifier: ObservableObject {
         let t = Timer(timeInterval: 60, repeats: true) { _ in
             Task { @MainActor in await Notifier.shared.refresh() }
         }
+        t.tolerance = 10
         RunLoop.main.add(t, forMode: .common)
         timer = t
         Task { await refresh() }
@@ -479,7 +480,7 @@ final class Notifier: ObservableObject {
         UserDefaults.standard.removeObject(forKey: seenKey)
         UserDefaults.standard.removeObject(forKey: askedKey)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
-        UIApplication.shared.applicationIconBadgeNumber = 0
+        Self.setAppBadge(0)
     }
 
     // MARK: - Фон
@@ -614,6 +615,15 @@ final class Notifier: ObservableObject {
     }
 
     private func updateBadge() {
-        UIApplication.shared.applicationIconBadgeNumber = Session.shared.isLoggedIn ? total : 0
+        Self.setAppBadge(Session.shared.isLoggedIn ? total : 0)
+    }
+
+    /// setBadgeCount — под проверкой версии (как у продавца, сборка проходила); на iOS 16 — старым свойством.
+    private static func setAppBadge(_ n: Int) {
+        if #available(iOS 17.0, *) {
+            UNUserNotificationCenter.current().setBadgeCount(n) { _ in }
+        } else {
+            UIApplication.shared.applicationIconBadgeNumber = n
+        }
     }
 }
