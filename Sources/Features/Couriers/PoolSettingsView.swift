@@ -234,6 +234,8 @@ final class PoolSettingsModel: ObservableObject {
         } catch {
             if let e = error as? APIError, case .validation = e {
                 fieldErrors = e.fieldErrors
+                // Волна 82-AD-2: тексты полей — под полями формы; в ошибке сохранения — только общий заголовок.
+                throw e.hidingFields(Set(values.keys))
             }
             throw error
         }

@@ -67,6 +67,14 @@ enum APIError: Error, LocalizedError, Equatable {
         }
     }
 
+    /// Волна 82-AD-2: ошибки полей, которые форма уже показывает под своими полями, из текста убираем — тот же текст не
+    /// выводится дважды (под полем и в тосте / баннере). Не 422 и нет совпадающих ключей — ошибка как есть.
+    func hidingFields(_ shown: Set<String>) -> APIError {
+        guard case .validation(let m, let fields) = self else { return self }
+        let rest = fields.filter { !shown.contains($0.key) }
+        return rest.count == fields.count ? self : .validation(m, fields: rest)
+    }
+
     /// HTTP-код (0 для сетевых ошибок).
     var status: Int {
         switch self {
@@ -319,7 +327,8 @@ final class API {
                 if try await refreshAfter401() { continue }
             }
             let parsed = API.unwrap(JSON.parse(data), status: status)
-            throw API.error(status: status, message: parsed.message, details: parsed.details)
+            throw API.error(status: status, message: parsed.message, details: parsed.details,
+                            retryAfter: (response as? HTTPURLResponse).flatMap { API.retryAfterSeconds($0) })
         }
     }
 
@@ -400,7 +409,8 @@ final class API {
             if json == nil && (200..<300).contains(status) {
                 throw APIError.badResponse("Сервер вернул непонятный ответ. Повторите позже.")
             }
-            throw API.error(status: status, message: env.message, details: env.details)
+            throw API.error(status: status, message: env.message, details: env.details,
+                            retryAfter: (response as? HTTPURLResponse).flatMap { API.retryAfterSeconds($0) })
         }
     }
 
@@ -511,17 +521,33 @@ final class API {
     }
 
     /// Ошибка по HTTP-коду и тексту сервера.
-    static func error(status: Int, message: String?, details: JSON) -> APIError {
+    static func error(status: Int, message: String?, details: JSON, retryAfter: Int? = nil) -> APIError {
         switch status {
         case 401: return .unauthorized(message ?? "Требуется вход")
         case 403: return .forbidden(message ?? "Нет прав на это действие. Обратитесь к главному администратору.", details: details)
         case 404: return .notFound(message ?? "Не найдено")
         case 422: return .validation(message ?? "Проверьте правильность заполнения", fields: fieldErrors(details))
-        case 429: return .server(status: 429, message: message ?? "Слишком много запросов. Подождите минуту.", details: details)
+        case 429: return .server(status: 429, message: message ?? tooManyText(retryAfter: retryAfter), details: details)
         default:
-            let fallback = status >= 500 ? "Ошибка сервера (код \(status)). Повторите позже." : "Запрос не выполнен (код \(status))"
+            // Волна 82-AD-1: без кода в тексте («Ошибка сервера (код 502)» человеку ничего не говорило) — только что делать.
+            let fallback = status >= 500 ? "Сервер временно недоступен. Повторите позже." : "Запрос не выполнен. Обновите экран и повторите."
             return .server(status: status, message: message ?? fallback, details: details)
         }
+    }
+
+    /// Волна 82-AD-1: 429 без текста сервера — «Слишком много попыток, подождите N с» (Retry-After; до 2 минут — секундами,
+    /// дальше — минутами); нет паузы — прежнее «Подождите минуту».
+    static func tooManyText(retryAfter: Int?) -> String {
+        guard let s = retryAfter, s > 0 else { return "Слишком много запросов. Подождите минуту." }
+        if s <= 120 { return "Слишком много попыток, подождите " + String(s) + " с" }
+        return "Слишком много попыток, подождите " + String((s + 59) / 60) + " мин"
+    }
+
+    /// Retry-After ответа в секундах (1...3600; дата и мусор — nil).
+    static func retryAfterSeconds(_ r: HTTPURLResponse) -> Int? {
+        guard let v = r.value(forHTTPHeaderField: "Retry-After"),
+              let s = Int(v.trimmingCharacters(in: .whitespaces)), (1...3600).contains(s) else { return nil }
+        return s
     }
 
     /// errors {поле: "текст"} или {поле: ["текст", …]} → поле: текст.

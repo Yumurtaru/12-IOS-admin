@@ -424,7 +424,8 @@ struct GiveawayDrawSheet: View {
                     unsentBody = nil
                     Haptics.error()
                     fieldErrors = e.fieldErrors
-                    self.error = e.message
+                    // Волна 82-AD-2: тексты полей приза, числа победителей, выдачи и города — под полями, не второй раз в ошибке.
+                    self.error = e.hidingFields(["prize", "winners_count", "pickup_text", "city_id"]).message
                 }
             }
         }

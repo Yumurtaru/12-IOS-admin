@@ -84,13 +84,14 @@ final class AppRouter: ObservableObject {
 
     /// Ссылка `yumurta-admin://section/<ключ>/<id>?tab=<вкладка>` (id и tab необязательны).
     func handle(url: URL) {
-        guard url.scheme == "yumurta-admin" else { return }
+        guard url.scheme?.lowercased() == "yumurta-admin" else { return }
         // Волна 65: не вошли — ссылка ничего не открывает (человек остаётся на экране входа).
         guard Session.shared.isLoggedIn else { return }
         var parts = url.pathComponents.filter { $0 != "/" }
         if let host = url.host, !host.isEmpty { parts.insert(host, at: 0) }
         guard parts.count >= 2, parts[0] == "section", let section = AdminSection(rawValue: parts[1]) else { return }
-        let id = parts.count >= 3 ? Int(parts[2]) : nil
+        // Волна 80-AD-1: id объекта — целое больше нуля (раньше «-5», «0», «+7» шли в раздел как id и уходили в запрос).
+        let id = parts.count >= 3 ? AppRouter.positiveId(parts[2]) : nil
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let sub = items.first(where: { $0.name == "tab" })?.value
         open(section: section, id: id, subtab: sub)
@@ -152,10 +153,17 @@ final class AppRouter: ObservableObject {
         }
     }
 
+    /// Волна 80-AD-1: «42» → 42; «0», «-5», «+7», «4 2», «abc» и длиннее 9 цифр — nil (раздел откроется без объекта).
+    static func positiveId(_ s: String) -> Int? {
+        guard !s.isEmpty, s.count <= 9, s.allSatisfy({ ("0"..."9").contains($0) }), let i = Int(s), i > 0 else { return nil }
+        return i
+    }
+
     private static func intValue(_ v: Any?) -> Int? {
-        if let i = v as? Int { return i }
-        if let s = v as? String { return Int(s) }
-        if let n = v as? NSNumber { return n.intValue }
+        // Волна 80-AD-1: id из push — только больше нуля (0 и отрицательные — не объект).
+        if let i = v as? Int { return i > 0 ? i : nil }
+        if let s = v as? String { return positiveId(s.trimmingCharacters(in: .whitespaces)) }
+        if let n = v as? NSNumber { return n.intValue > 0 ? n.intValue : nil }
         return nil
     }
 }
