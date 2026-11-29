@@ -221,7 +221,7 @@ enum Fmt {
 
     /// «5 заказов» — число и слово в нужной форме.
     static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
-        number(n) + " " + RuPlural.form(n, one, few, many)
+        number(n) + "\u{00A0}" + RuPlural.form(n, one, few, many)
     }
 
     /// «да» / «нет» / «—».

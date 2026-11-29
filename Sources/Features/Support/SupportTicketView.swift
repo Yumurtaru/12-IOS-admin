@@ -26,6 +26,8 @@ struct SupportTicketView: View {
     @State private var sendError: String?
     @State private var notice: String?
     @State private var showInfo = false
+    /// Волна 84 (AD-2): низ ленты виден — новое сообщение пользователя прокручивает к нему; читающего историю не «выдёргивает».
+    @State private var nearBottom = true
     @State private var pendingClose: ConfirmAction?
     @FocusState private var inputFocused: Bool
 
@@ -94,13 +96,17 @@ struct SupportTicketView: View {
                         InfoBanner(n, systemImage: "exclamationmark.bubble", color: Brand.amber)
                     }
                     Color.clear.frame(height: 1).id("bottom")
+                        .onAppear { nearBottom = true }
+                        .onDisappear { nearBottom = false }
                 }
                 .padding(12)
             }
             .background(Brand.bg)
             .refreshable { await loader.load() }
             .onChange(of: messages.count) { _ in
-                withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+                // Свой ответ — всегда вниз; сообщение пользователя — только если человек и так внизу.
+                let mine = messages.last.map { !$0["from_user"].boolValue } ?? false
+                if nearBottom || mine { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
             .safeAreaInset(edge: .bottom) { composer }

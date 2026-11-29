@@ -148,6 +148,8 @@ struct ShopSupportChatThread: View {
     let onAttachPDF: () -> Void
 
     private static let bottomId = "shop-support-bottom"
+    /// Волна 84 (AD-1): низ ленты виден — новое сообщение собеседника прокручивает к нему; читающего историю не «выдёргивает».
+    @State private var nearBottom = true
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -161,17 +163,27 @@ struct ShopSupportChatThread: View {
                         ShopSupportBubble(message: m, read: model.isRead(m), onImage: onImage)
                     }
                     Color.clear.frame(height: 1).id(ShopSupportChatThread.bottomId)
+                        .onAppear { nearBottom = true }
+                        .onDisappear { nearBottom = false }
                 }
                 .padding(12)
             }
             .background(Brand.bg)
             .refreshable { await model.poll() }
-            .onChange(of: model.lastId) { _ in scrollToBottom(proxy, animated: true) }
+            .onChange(of: model.lastId) { _ in
+                // Своё сообщение — всегда вниз; чужое — только если человек и так внизу.
+                if nearBottom || lastIsMine { scrollToBottom(proxy, animated: true) }
+            }
             .onAppear { scrollToBottom(proxy, animated: false) }
             .safeAreaInset(edge: .bottom) {
                 ShopSupportComposer(model: model, onAttachPhoto: onAttachPhoto, onAttachPDF: onAttachPDF)
             }
         }
+    }
+
+    private var lastIsMine: Bool {
+        guard let m = model.messages.last else { return false }
+        return m["mine"].bool ?? (m["side"].string == "admin")
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
