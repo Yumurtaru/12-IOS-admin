@@ -94,9 +94,9 @@ struct ParserCitiesView: View {
 
     private var cities: [JSON] {
         let all = loader.data.array
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "ё", with: "е")
         if q.isEmpty { return all }
-        return all.filter { $0["name"].stringValue.lowercased().contains(q) }
+        return all.filter { $0["name"].stringValue.lowercased().replacingOccurrences(of: "ё", with: "е").contains(q) }
     }
 
     var body: some View {
@@ -146,9 +146,9 @@ struct ParserOrgsView: View {
 
     private var orgs: [JSON] {
         let all = loader.data.array
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().replacingOccurrences(of: "ё", with: "е")
         if q.isEmpty { return all }
-        return all.filter { $0["name"].stringValue.lowercased().contains(q) }
+        return all.filter { $0["name"].stringValue.lowercased().replacingOccurrences(of: "ё", with: "е").contains(q) }
     }
 
     var body: some View {

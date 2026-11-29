@@ -34,8 +34,8 @@ struct RootView: View {
         if session.isLoggedIn && lock.isLocked {
             LockView()
                 .transition(.opacity)
-        } else if session.isLoggedIn && lock.isEnabled && scenePhase != .active {
-            // В переключателе приложений не показываем данные площадки.
+        } else if session.isLoggedIn && scenePhase != .active {
+            // В переключателе приложений не показываем данные площадки (и при выключенной блокировке: ПДн всех пользователей).
             PrivacyCover()
         }
     }

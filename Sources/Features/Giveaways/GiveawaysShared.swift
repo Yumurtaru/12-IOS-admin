@@ -145,7 +145,7 @@ struct GiveawayPersonText: View {
                     } label: { Label("Позвонить", systemImage: "phone") }
                 }
                 Button {
-                    UIPasteboard.general.string = raw
+                    ShopCredentials.copySecret(raw)
                     Haptics.tap()
                 } label: { Label("Скопировать номер", systemImage: "doc.on.doc") }
             }
