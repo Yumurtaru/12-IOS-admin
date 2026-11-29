@@ -411,7 +411,8 @@ enum ReturnsLabels {
         case "refunded": return "Возвращён бонусами"
         case "closed": return "Магазин вернул деньги"
         case "": return "—"
-        default: return c
+        // Волна 77: новый статус — общая подпись или как есть.
+        default: return Fmt.statusLabel(c)
         }
     }
 

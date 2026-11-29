@@ -15,7 +15,8 @@ enum ShopsLabels {
         case "paused": return "На паузе"
         case "blocked": return "Заблокирована"
         case "": return "—"
-        default: return s ?? "—"
+        // Волна 77: новый статус сервера — общая подпись или как есть, не латиницей мимо словаря.
+        default: return Fmt.statusLabel(s)
         }
     }
 
@@ -97,7 +98,7 @@ enum ShopsLabels {
         case "rejected": return "Отклонено"
         case "more_info_needed": return "Нужны данные"
         case "": return "—"
-        default: return s ?? "—"
+        default: return Fmt.statusLabel(s)
         }
     }
 

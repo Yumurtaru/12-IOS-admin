@@ -247,6 +247,7 @@ enum Fmt {
         "suspended": "Приостановлен", "expired": "Истёк", "published": "Опубликовано",
         "paused": "На паузе", "processing": "В обработке", "delivered": "Доставлен", "failed": "Ошибка",
         "succeeded": "Успешно", "canceled": "Отменён", "completed": "Завершено", "waiting": "Ожидает",
+        "searching": "Ищем курьера", "picked": "Курьер везёт заказ", "archived": "Снято",
     ]
 }
 

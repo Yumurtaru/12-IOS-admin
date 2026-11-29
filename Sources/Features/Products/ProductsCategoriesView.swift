@@ -308,13 +308,16 @@ struct ProductsCategoryEditView: View {
     }
 
     private func upload(_ img: UIImage) {
-        guard let data = ImageDownscaler.jpeg(img) else {
-            uploadError = "Не удалось подготовить фото"
-            return
-        }
         uploading = true
         uploadError = nil
         Task { @MainActor in
+            // Волна 79: сжатие большого фото — не на главном потоке.
+            let prepared = await Task.detached(priority: .userInitiated) { ImageDownscaler.jpeg(img) }.value
+            guard let data = prepared else {
+                uploadError = "Не удалось подготовить фото"
+                uploading = false
+                return
+            }
             do {
                 let r = try await API.shared.upload("/api/admin/upload", fileData: data, fileName: "category.jpg",
                                                     mime: "image/jpeg", query: ["dir": "categories"])

@@ -160,13 +160,16 @@ struct BannersCreateSheet: View {
     }
 
     private func upload(_ image: UIImage) {
-        guard let data = ImageDownscaler.jpeg(image) else {
-            error = "Не удалось подготовить фото. Выберите другое."
-            return
-        }
         uploading = true
         error = nil
         Task { @MainActor in
+            // Волна 79: сжатие большого фото (до сотен мс) — не на главном потоке, как в клиентских приложениях.
+            let prepared = await Task.detached(priority: .userInitiated) { ImageDownscaler.jpeg(image) }.value
+            guard let data = prepared else {
+                error = "Не удалось подготовить фото. Выберите другое."
+                uploading = false
+                return
+            }
             do {
                 let r = try await API.shared.upload("/api/admin/upload", fileData: data, fileName: "banner.jpg",
                                                     mime: "image/jpeg", query: ["dir": "banners"])

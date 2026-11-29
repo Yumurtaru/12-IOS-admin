@@ -153,13 +153,13 @@ struct StatusBadge: View {
     /// Цвет частых статусов: ожидание — янтарный, успех — зелёный, отказ — красный.
     static func tone(for status: String?) -> Color {
         switch status ?? "" {
-        case "pending", "review", "reviewing", "more_info_needed", "new", "open", "draft":
+        case "pending", "review", "reviewing", "more_info_needed", "new", "open", "draft", "searching", "waiting", "processing":
             return Brand.amber
-        case "active", "approved", "paid", "done", "confirmed", "resolved", "published", "answered", "charged":
+        case "active", "approved", "paid", "done", "confirmed", "resolved", "published", "answered", "charged", "delivered", "completed", "succeeded":
             return Brand.green
-        case "rejected", "blocked", "cancelled", "failed", "expired", "suspended":
+        case "rejected", "blocked", "cancelled", "canceled", "failed", "expired", "suspended":
             return Brand.red
-        case "accepted", "preparing", "ready", "in_delivery":
+        case "accepted", "preparing", "ready", "in_delivery", "picked":
             return Brand.blue
         default:
             return Brand.muted

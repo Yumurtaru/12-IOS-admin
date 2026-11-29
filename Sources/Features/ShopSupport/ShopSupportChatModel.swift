@@ -379,10 +379,27 @@ final class ShopSupportChatModel: ObservableObject {
 
     /// Фото из галереи → JPEG ≤ 2048 px (если не влезает в предел — сильнее).
     func attachImage(_ image: UIImage) {
+        // Волна 79: сжатие (до двух проходов) и миниатюра — не на главном потоке: чат не «замирает» после выбора фото.
+        let limit = maxImage
+        Task { [weak self] in
+            let packed = await Task.detached(priority: .userInitiated) {
+                ShopSupportChatModel.packImage(image, limit: limit)
+            }.value
+            self?.finishAttach(data: packed.data, thumb: packed.thumb)
+        }
+    }
+
+    /// Фоновая часть attachImage: JPEG ≤ 2048 px, при превышении лимита — сильнее; миниатюра для предпросмотра.
+    nonisolated private static func packImage(_ image: UIImage, limit: Int) -> (data: Data?, thumb: UIImage) {
         var data = ImageDownscaler.jpeg(image)
-        if let d = data, maxImage > 0, d.count > maxImage {
+        if let d = data, limit > 0, d.count > limit {
             data = ImageDownscaler.jpeg(image, maxSide: 1600, quality: 0.6)
         }
+        let thumb = image.preparingThumbnail(of: CGSize(width: 160, height: 160)) ?? image
+        return (data, thumb)
+    }
+
+    private func finishAttach(data: Data?, thumb: UIImage) {
         guard let d = data else {
             sendError = "Не удалось подготовить фото. Выберите другое."
             return
@@ -391,7 +408,6 @@ final class ShopSupportChatModel: ObservableObject {
             sendError = "Фото больше " + ShopSupportFmt.megabytes(maxImage) + " — выберите другое."
             return
         }
-        let thumb = image.preparingThumbnail(of: CGSize(width: 160, height: 160)) ?? image
         attachment = ShopSupportOutgoingFile(data: d, fileName: "photo.jpg", mime: "image/jpeg", preview: thumb)
         sendError = nil
     }
