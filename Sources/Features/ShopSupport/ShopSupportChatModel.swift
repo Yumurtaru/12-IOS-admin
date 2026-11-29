@@ -83,7 +83,10 @@ final class ShopSupportChatModel: ObservableObject {
     /// Предел фото (0 — сервер не сообщил).
     @Published private(set) var maxImage = 0
     /// Текст в поле ввода.
-    @Published var draft = ""
+    @Published var draft = "" {
+        // Волна 75 (AD-2): недописанное сообщение переживает пересоздание экрана (ReplyDrafts — только память).
+        didSet { if draft != oldValue { ReplyDrafts.set("shop-" + String(shopId), draft) } }
+    }
     /// Выбранное вложение.
     @Published var attachment: ShopSupportOutgoingFile?
     /// Идёт отправка.
@@ -108,6 +111,8 @@ final class ShopSupportChatModel: ObservableObject {
 
     init(shopId: Int) {
         self.shopId = shopId
+        // didSet в init не вызывается — записи в хранилище не будет.
+        self.draft = ReplyDrafts.get("shop-" + String(shopId))
     }
 
     // MARK: - Производные

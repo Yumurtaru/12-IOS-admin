@@ -244,6 +244,8 @@ struct PagesHTMLView: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.defaultWebpagePreferences.allowsContentJavaScript = false
         let view = WKWebView(frame: .zero, configuration: cfg)
+        // Волна 76 (AD-3): нажатие на ссылку в предпросмотре никуда не ведёт (ни по http, ни по tel:/своей схеме).
+        view.navigationDelegate = context.coordinator
         view.isOpaque = false
         view.backgroundColor = .clear
         return view
@@ -258,7 +260,12 @@ struct PagesHTMLView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     /// Помнит последний загруженный HTML, чтобы не перезагружать то же самое.
-    final class Coordinator {
+    final class Coordinator: NSObject, WKNavigationDelegate {
         var loaded: String?
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            decisionHandler(navigationAction.navigationType == .linkActivated ? .cancel : .allow)
+        }
     }
 }

@@ -141,7 +141,7 @@ struct GiveawayPersonText: View {
             if !hidden, let raw = phone?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
                 if let url = Fmt.phoneURL(raw) {
                     Button {
-                        UIApplication.shared.open(url)
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
                     } label: { Label("Позвонить", systemImage: "phone") }
                 }
                 Button {

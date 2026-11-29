@@ -265,6 +265,8 @@ struct StaffAddSheet: View {
         searchTask?.cancel()
         let q = trimmed
         guard q.count >= 2 else {
+            // Волна 74 (AD-1): запрос стёрли до <2 знаков — ответ уже ушедшего поиска устарел (иначе он ставил results/searched).
+            generation += 1
             results = []
             searched = false
             searchError = nil

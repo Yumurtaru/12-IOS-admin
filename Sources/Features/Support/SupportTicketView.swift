@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// Волна 75 (AD-2): недописанный ответ живёт в памяти приложения, пока оно запущено, — ушли на другой экран и вернулись
+/// (или экран пересоздался), ответ не пропал. На диск не пишем (текст — переписка с клиентом); отправили — стираем.
+@MainActor
+enum ReplyDrafts {
+    private static var texts: [String: String] = [:]
+    static func get(_ key: String) -> String { texts[key] ?? "" }
+    static func set(_ key: String, _ value: String) {
+        if value.isEmpty { texts[key] = nil } else { texts[key] = value }
+    }
+}
+
 /// Переписка по обращению: сообщения пузырями, ответ снизу, «Закрыть обращение».
 ///
 /// Ответ уходит человеку в ленту уведомлений (и в Telegram, если обращение
@@ -36,6 +47,8 @@ struct SupportTicketView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .task { await loader.loadIfNeeded() }
+        .onAppear { if draft.isEmpty { draft = ReplyDrafts.get("ticket-" + String(id)) } }
+        .onChange(of: draft) { v in ReplyDrafts.set("ticket-" + String(id), v) }
         .sheet(isPresented: $showInfo) { infoSheet }
         .confirmAction($pendingClose) { try await closeTicket() }
     }

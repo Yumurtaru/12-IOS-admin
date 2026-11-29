@@ -68,6 +68,8 @@ final class PagedListModel: ObservableObject {
     /// Строк на первой странице — размер страницы, если ручка не принимает `perPage`.
     private var firstPageCount = 0
     private var searchTask: Task<Void, Never>?
+    /// Волна 74 (AD-1): текст поиска (без пробелов по краям), с которым ушла последняя загрузка первой страницы.
+    private var lastSentSearch = ""
     /// А19-1: правки строк (убрали / заменили), сделанные, пока шла загрузка. Ответ, ушедший ДО правки (поиск, «потянуть вниз»,
     /// догрузка), несёт старые строки — без этого убранная (одобренная, удалённая) строка возвращалась в список, а заменённая
     /// откатывалась к прежнему виду. Накладываем правки на пришедший ответ; очищаются при старте и конце каждой загрузки.
@@ -263,6 +265,7 @@ final class PagedListModel: ObservableObject {
     private func loadFirstPage(showSpinner: Bool) async {
         generation += 1
         let gen = generation
+        lastSentSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         // Флаг держит только последняя загрузка первой страницы (более ранняя устарела по gen).
         firstPageInFlight = true
         resetLoadEdits()
@@ -344,6 +347,9 @@ final class PagedListModel: ObservableObject {
         searchTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
             if Task.isCancelled { return }
+            // Волна 74 (AD-1): добавили/убрали только пробел по краям — запрос тот же, лишнего запроса и мигания нет.
+            if let s = self, s.searchText.trimmingCharacters(in: .whitespacesAndNewlines) == s.lastSentSearch,
+               s.state == .loaded || s.state == .empty(nil) { return }
             await self?.reload()
         }
     }

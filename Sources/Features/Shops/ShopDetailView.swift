@@ -362,7 +362,8 @@ struct ShopDetailView: View {
     /// Адрес из ответа: полный http(s) или путь сайта «/admin/enter?ticket=…».
     static func ticketURL(_ raw: String?) -> URL? {
         guard let s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
-        if s.hasPrefix("https://") || s.hasPrefix("http://") { return URL(string: s) }
+        // Волна 76 (AD-3): вход-билет — по https (по http его мог бы перехватить любой в сети); относительный путь — на наш сервер.
+        if s.lowercased().hasPrefix("https://") { return URL(string: s) }
         if s.hasPrefix("/") { return URL(string: API.baseURL.absoluteString + s) }
         return nil
     }

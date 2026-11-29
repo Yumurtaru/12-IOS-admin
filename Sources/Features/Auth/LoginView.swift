@@ -245,9 +245,10 @@ struct TOTPStepView: View {
                 }
                 .buttonStyle(.bordered)
                 Spacer()
-                if let uri = setupURI, let url = URL(string: uri) {
+                // Волна 76 (AD-3): ссылку даёт сервер — открываем только схему otpauth (аутентификатор), не произвольную.
+                if let uri = setupURI, let url = URL(string: uri), url.scheme?.lowercased() == "otpauth" {
                     Button {
-                        UIApplication.shared.open(url)
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
                     } label: {
                         Label("Открыть в аутентификаторе", systemImage: "arrow.up.forward.app")
                     }
