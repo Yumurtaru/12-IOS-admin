@@ -403,10 +403,12 @@ struct RegistrationApproveSheet: View {
     @State private var busy = false
     @State private var error: String?
 
-    init(regId: Int, regName: String, onApproved: @escaping (JSON) -> Void) {
+    init(regId: Int, regName: String, onApproved: @escaping (JSON) -> Void,
+         onStale: @escaping (Error) -> Void = { _ in }) {
         self.regId = regId
         self.regName = regName
         self.onApproved = onApproved
+        self.onStale = onStale
     }
 
     private var typeOptions: [PickerOption] {
