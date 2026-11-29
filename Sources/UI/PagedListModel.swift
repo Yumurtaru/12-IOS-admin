@@ -67,6 +67,24 @@ final class PagedListModel: ObservableObject {
     /// Строк на первой странице — размер страницы, если ручка не принимает `perPage`.
     private var firstPageCount = 0
     private var searchTask: Task<Void, Never>?
+    /// А19-1: правки строк (убрали / заменили), сделанные, пока шла загрузка. Ответ, ушедший ДО правки (поиск, «потянуть вниз»,
+    /// догрузка), несёт старые строки — без этого убранная (одобренная, удалённая) строка возвращалась в список, а заменённая
+    /// откатывалась к прежнему виду. Накладываем правки на пришедший ответ; очищаются при старте и конце каждой загрузки.
+    private var removedDuringLoad = Set<String>()
+    private var replacedDuringLoad: [String: JSON] = [:]
+
+    private var loadInFlight: Bool { firstPageInFlight || isLoadingMore }
+
+    private func resetLoadEdits() {
+        removedDuringLoad = []
+        replacedDuringLoad = [:]
+    }
+
+    /// Строки ответа с учётом правок, сделанных за время запроса.
+    private func applyLoadEdits(_ list: [JSON]) -> [JSON] {
+        if removedDuringLoad.isEmpty && replacedDuringLoad.isEmpty { return list }
+        return list.filter { !removedDuringLoad.contains($0.stableID) }.map { replacedDuringLoad[$0.stableID] ?? $0 }
+    }
 
     /// - Parameters:
     ///   - path: путь GET-списка;
@@ -129,6 +147,7 @@ final class PagedListModel: ObservableObject {
         guard hasMore, !isLoadingMore, !firstPageInFlight, state == .loaded else { return }
         isLoadingMore = true
         loadMoreError = nil
+        resetLoadEdits()
         let gen = generation
         if removedSinceLoad > 0 {
             // Убранные строки сдвинули страницы сервера — отступить на столько страниц, сколько они заняли.
@@ -143,10 +162,10 @@ final class PagedListModel: ObservableObject {
                 let res = try await API.shared.getResult(path, query: query(page: nextPage))
                 guard gen == generation else { return }
                 let before = items.count
-                let newItems = extractItems(res.data)
-                appendUnique(newItems)
+                let rawItems = extractItems(res.data)
+                appendUnique(applyLoadEdits(rawItems))
                 page = nextPage
-                updatePaging(data: res.data, meta: res.meta, received: newItems.count)
+                updatePaging(data: res.data, meta: res.meta, received: rawItems.count)
                 rounds += 1
                 // Страница целиком из уже показанных (сдвиг: сверху появились новые строки) — список не вырос,
                 // последняя строка та же, и подгрузка по её появлению больше не сработала бы. Берём следующую.
@@ -158,11 +177,12 @@ final class PagedListModel: ObservableObject {
             }
             break
         }
-        if gen == generation { isLoadingMore = false }
+        if gen == generation { isLoadingMore = false; resetLoadEdits() }
     }
 
     /// Заменить строку с тем же id (после действия над объектом).
     func replace(_ item: JSON) {
+        if loadInFlight { replacedDuringLoad[item.stableID] = item }
         guard let idx = items.firstIndex(where: { $0.stableID == item.stableID }) else { return }
         items[idx] = item
     }
@@ -170,6 +190,7 @@ final class PagedListModel: ObservableObject {
     /// Убрать строку по id (удалили / ушла из фильтра).
     func remove(id: Int) {
         let key = String(id)
+        if loadInFlight { removedDuringLoad.insert(key); replacedDuringLoad[key] = nil }
         let before = items.count
         items.removeAll { $0.stableID == key }
         if items.count < before { removedSinceLoad += before - items.count }
@@ -185,6 +206,7 @@ final class PagedListModel: ObservableObject {
         var row = items[idx]
         change(&row)
         items[idx] = row
+        if loadInFlight { replacedDuringLoad[key] = row }
     }
 
     // MARK: - Внутреннее
@@ -207,14 +229,16 @@ final class PagedListModel: ObservableObject {
         let gen = generation
         // Флаг держит только последняя загрузка первой страницы (более ранняя устарела по gen).
         firstPageInFlight = true
-        defer { if gen == generation { firstPageInFlight = false } }
+        resetLoadEdits()
+        defer { if gen == generation { firstPageInFlight = false; resetLoadEdits() } }
         if showSpinner { state = .loading }
         isLoadingMore = false
         loadMoreError = nil
         do {
             let res = try await API.shared.getResult(path, query: query(page: 1))
             guard gen == generation else { return }
-            let list = extractItems(res.data)
+            let raw = extractItems(res.data)
+            let list = applyLoadEdits(raw)
             items = []
             appendUnique(list)
             page = 1
@@ -223,7 +247,9 @@ final class PagedListModel: ObservableObject {
             lastData = res.data
             lastMeta = res.meta
             refreshError = nil
-            updatePaging(data: res.data, meta: res.meta, received: list.count)
+            updatePaging(data: res.data, meta: res.meta, received: raw.count)
+            // Убранные за время запроса строки сервер в «всего» ещё считал.
+            if raw.count != list.count, let t = total { total = max(0, t - (raw.count - list.count)) }
             state = items.isEmpty ? .empty(nil) : .loaded
         } catch {
             guard gen == generation else { return }

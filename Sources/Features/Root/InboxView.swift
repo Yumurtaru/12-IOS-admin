@@ -80,6 +80,13 @@ struct InboxView: View {
             Section {
                 InfoBanner("Уведомления запрещены в настройках iOS — о новых заявках вы узнаете только здесь.",
                            systemImage: "bell.slash", color: Brand.amber)
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                    }
+                } label: {
+                    Label("Открыть настройки iOS", systemImage: "gear")
+                }
             }
         }
     }

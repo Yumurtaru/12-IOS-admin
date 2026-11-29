@@ -188,7 +188,7 @@ struct DatabaseIOTab: View {
             do {
                 fileData = try Data(contentsOf: url)
             } catch {
-                throw APIError.badResponse("Не удалось прочитать файл: " + error.localizedDescription)
+                throw APIError.badResponse("Не удалось прочитать файл: " + APIError.describe(error))
             }
             var fields: [String: String] = [:]
             for (k, v) in extra {

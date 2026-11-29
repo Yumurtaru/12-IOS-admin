@@ -39,7 +39,8 @@ enum Keychain {
         var result: AnyObject?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
               let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return nil }
+        return text
     }
 
     /// Удалить запись.

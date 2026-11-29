@@ -13,6 +13,7 @@ struct ReportsRootView: View {
     @State private var reloading = false
     @State private var shared: SharedFile?
     @State private var exportError: String?
+    @State private var reloadRuns = 0
 
     init(openId: Int? = nil) {
         self.openId = openId
@@ -62,9 +63,13 @@ struct ReportsRootView: View {
 
     private func reload(period p: String) async {
         loader.query = ["period": p]
+        // А19-2: быстро сменили период (7 → 30 → год) — ответ прежнего запроса возвращался раньше и снимал индикатор,
+        // пока последний ещё грузился (на экране оставались данные прежнего периода без признака загрузки).
+        reloadRuns += 1
         reloading = true
         await loader.load()
-        reloading = false
+        reloadRuns -= 1
+        if reloadRuns <= 0 { reloadRuns = 0; reloading = false }
     }
 
     private var list: some View {
@@ -249,7 +254,7 @@ struct ReportsRootView: View {
             let url = try ReportsCSV.write(name: "reports_" + period, header: header, rows: rows)
             shared = SharedFile(url: url)
         } catch {
-            exportError = "Не удалось сохранить файл: " + error.localizedDescription
+            exportError = "Не удалось сохранить файл: " + APIError.describe(error)
         }
     }
 }

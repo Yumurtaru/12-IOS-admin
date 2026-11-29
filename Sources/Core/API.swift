@@ -104,7 +104,7 @@ enum APIError: Error, LocalizedError, Equatable {
         if let e = error as? APIError { return e.message }
         if let u = error as? URLError { return API.map(u).message }
         if error is CancellationError { return APIError.cancelled.message }
-        return error.localizedDescription
+        return API.plainText(error)
     }
 
     /// true для отмены (её не показывают пользователю).
@@ -543,7 +543,26 @@ final class API {
         if let e = error as? APIError { return e }
         if error is CancellationError { return .cancelled }
         if let u = error as? URLError { return map(u) }
-        return .badResponse(error.localizedDescription)
+        return .badResponse(plainText(error))
+    }
+
+    /// Русский текст для системной ошибки (Decoding/NSError): `localizedDescription` на устройстве
+    /// с английским языком — «The data couldn't be read…», и такое показывать нельзя.
+    static func plainText(_ error: Error) -> String {
+        if let e = error as? APIError { return e.message }
+        if let u = error as? URLError { return map(u).message }
+        if error is CancellationError { return APIError.cancelled.message }
+        if error is DecodingError { return "Ответ сервера не разобрался. Повторите позже." }
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain {
+            switch ns.code {
+            case 640: return "Не хватает свободного места на устройстве."
+            case 257, 513: return "Нет доступа к файлу."
+            case 260, 4: return "Файл не найден."
+            default: break
+            }
+        }
+        return "Не удалось выполнить операцию (код \(ns.code))."
     }
 
     /// URLError → APIError.
@@ -555,7 +574,7 @@ final class API {
              .secureConnectionFailed:
             return .offline
         default:
-            return .badResponse("Ошибка сети: " + u.localizedDescription)
+            return .badResponse("Ошибка сети (код \(u.errorCode)). Повторите позже.")
         }
     }
 

@@ -39,7 +39,12 @@ enum Fmt {
 
     /// «1 234,50 ₽»; целые суммы — без копеек: «1 234 ₽». nil → «—».
     static func money(_ v: Decimal?) -> String {
-        guard let value = v else { return "—" }
+        guard var value = v, !value.isNaN else { return "—" }
+        // Меньше копейки («-0,001») показывалось как «-0,00 ₽» — это ноль.
+        var cents = Decimal()
+        var src = value
+        NSDecimalRound(&cents, &src, 2, .plain)
+        if cents == 0 { value = 0 }
         let whole = value == value.rounded0
         let f = whole ? intFormatter : moneyFormatter
         let s = f.string(from: NSDecimalNumber(decimal: value)) ?? "0"
@@ -226,6 +231,8 @@ enum Fmt {
         "ready": "Готов", "in_delivery": "В пути", "done": "Выполнен", "cancelled": "Отменён",
         "paid": "Выплачено", "confirmed": "Подтверждено", "charged": "Списано", "refunded": "Возвращено",
         "suspended": "Приостановлен", "expired": "Истёк", "published": "Опубликовано",
+        "paused": "На паузе", "processing": "В обработке", "delivered": "Доставлен", "failed": "Ошибка",
+        "succeeded": "Успешно", "canceled": "Отменён", "completed": "Завершено", "waiting": "Ожидает",
     ]
 }
 

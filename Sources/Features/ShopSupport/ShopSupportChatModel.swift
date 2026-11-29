@@ -395,7 +395,7 @@ final class ShopSupportChatModel: ObservableObject {
     func attachPDF(_ result: Result<URL, Error>) {
         switch result {
         case .failure(let e):
-            if !APIError.isCancellation(e) { sendError = "Не удалось открыть файл: " + e.localizedDescription }
+            if !APIError.isCancellation(e) { sendError = "Не удалось открыть файл: " + APIError.describe(e) }
         case .success(let url):
             Task { await self.attachPDF(url: url) }
         }

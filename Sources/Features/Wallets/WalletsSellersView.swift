@@ -507,7 +507,7 @@ struct WalletsStuckRow: View {
             Button("Всё равно отклонить", role: .destructive) { onReject() }
             Button("Отмена", role: .cancel) {}
         } message: {
-            Text("Статус waiting_for_capture: деньги плательщика уже заблокированы и ждут подтверждения в кабинете ЮKassa. Отклонив заявку, не забудьте отменить платёж в ЮKassa — иначе деньги так и останутся заблокированы.")
+            Text("Статус «ждёт подтверждения»: деньги плательщика уже заблокированы и ждут подтверждения в кабинете ЮKassa. Отклонив заявку, не забудьте отменить платёж в ЮKassa — иначе деньги так и останутся заблокированы.")
         }
         .confirmationDialog("ЮKassa: платёж оплачен", isPresented: $askRejectPaid, titleVisibility: .visible) {
             Button("Всё равно отклонить", role: .destructive) { onReject() }

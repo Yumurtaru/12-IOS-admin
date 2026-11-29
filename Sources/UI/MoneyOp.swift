@@ -213,6 +213,28 @@ struct MoneyOpPending: Codable {
     var extra: [String: String]
 }
 
+/// Чтение записи прежних версий: обязательны только ручка, ключ, тело и время первой отправки;
+/// всё остальное (в том числе поля, которых в старой записи не было) — с запасным значением,
+/// чтобы ключ повтора денежной операции не терялся из-за нового поля.
+extension MoneyOpPending {
+    init(from decoder: Decoder) throws {
+        enum K: String, CodingKey {
+            case path, key, body, baseline, sentAt, lastSentAt, resendAllowed, resendWait, extra
+        }
+        let c = try decoder.container(keyedBy: K.self)
+        path = try c.decode(String.self, forKey: .path)
+        key = try c.decode(String.self, forKey: .key)
+        body = try c.decode(Data.self, forKey: .body)
+        baseline = try? c.decodeIfPresent(Int.self, forKey: .baseline)
+        let sent = try c.decode(Date.self, forKey: .sentAt)
+        sentAt = sent
+        lastSentAt = (try? c.decodeIfPresent(Date.self, forKey: .lastSentAt)) ?? sent
+        resendAllowed = (try? c.decodeIfPresent(Bool.self, forKey: .resendAllowed)) ?? false
+        resendWait = (try? c.decodeIfPresent(Double.self, forKey: .resendWait)) ?? 120
+        extra = (try? c.decodeIfPresent([String: String].self, forKey: .extra)) ?? [:]
+    }
+}
+
 /// Записи `MoneyOpPending` в UserDefaults: один словарь {объект: запись}. Объект — тип
 /// операции и id (магазин, клиент, курьер); у выплаты магазин выбирают в самой форме,
 /// поэтому запись одна на тип. Записи старше суток (столько сервер помнит ключ) выбрасываются.
@@ -274,7 +296,8 @@ enum MoneyOpStore {
     }
 
     private static func readAll() -> [String: Data] {
-        (UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: Data]) ?? [:]
+        // Запись не того типа (повреждённая) выбрасываем одну, а не весь словарь с чужими ключами повтора.
+        (UserDefaults.standard.dictionary(forKey: defaultsKey) ?? [:]).compactMapValues { $0 as? Data }
     }
 
     private static func write(_ all: [String: Data]) {

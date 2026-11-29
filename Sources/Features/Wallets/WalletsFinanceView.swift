@@ -209,7 +209,7 @@ struct WalletsFinanceView: View {
             let url = try ReportsCSV.write(name: base, header: header, rows: rows)
             shared = SharedFile(url: url)
         } catch {
-            exportError = "Не удалось сохранить файл: " + error.localizedDescription
+            exportError = "Не удалось сохранить файл: " + APIError.describe(error)
         }
     }
 }
