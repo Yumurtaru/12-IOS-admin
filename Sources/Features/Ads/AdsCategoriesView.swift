@@ -342,6 +342,10 @@ struct AdsCategoryEditView: View {
     }
 
     private func save() async throws {
+        // Волна 69 (AD): сервер отвергает отрицательную цену (422) — говорим это до запроса, не теряя введённого.
+        if let p = Fmt.parseDecimal(trimmed(price)), p < 0 {
+            throw APIError.validation("Цена не может быть отрицательной", fields: [:])
+        }
         if let id = categoryId {
             let r = try await API.shared.put("/api/admin/ads/categories/\(id)", body: requestBody())
             await onSaved()
