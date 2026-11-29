@@ -150,6 +150,11 @@ enum Fmt {
         return iso.date(from: s)
     }
 
+    /// Волна 71 (AD): «0000-00-00 …» — пустая дата MySQL; на экране не показываем как текст (стало «—»).
+    private static func isZeroDate(_ s: String?) -> Bool {
+        s?.trimmingCharacters(in: .whitespaces).hasPrefix("0000-00-00") == true
+    }
+
     private static func isThisYear(_ date: Date) -> Bool {
         let cal = moscowCalendar
         return cal.component(.year, from: date) == cal.component(.year, from: Date())
@@ -157,7 +162,7 @@ enum Fmt {
 
     /// «14 окт, 12:05» по Москве; другой год — «14 окт 2025, 12:05». Не дата — как есть, nil → «—».
     static func date(_ s: String?) -> String {
-        guard let d = parseDate(s) else { return s?.isEmpty == false ? (s ?? "—") : "—" }
+        guard let d = parseDate(s) else { return s?.isEmpty == false && !isZeroDate(s) ? (s ?? "—") : "—" }
         return dayText(d, withYear: !isThisYear(d)) + ", " + timeOut.string(from: d)
     }
 
@@ -166,13 +171,13 @@ enum Fmt {
 
     /// «14 окт» (другой год — «14 окт 2025») — для дат без времени.
     static func day(_ s: String?) -> String {
-        guard let d = parseDate(s) else { return s?.isEmpty == false ? (s ?? "—") : "—" }
+        guard let d = parseDate(s) else { return s?.isEmpty == false && !isZeroDate(s) ? (s ?? "—") : "—" }
         return dayText(d, withYear: !isThisYear(d))
     }
 
     /// «12:05» по Москве.
     static func time(_ s: String?) -> String {
-        guard let d = parseDate(s) else { return s ?? "—" }
+        guard let d = parseDate(s) else { return isZeroDate(s) ? "—" : (s ?? "—") }
         return timeOut.string(from: d)
     }
 

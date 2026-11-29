@@ -167,6 +167,9 @@ struct AsyncImageView: View {
     @MainActor
     private func load() async {
         guard let u = url else { return }
+        // Волна 72 (AD): адрес сменился у той же вью — картинка прежнего адреса не остаётся (раньше «if image != nil return»).
+        if let shown = image, ImagePipeline.memoryImage(for: u) !== shown { image = nil }
+        failed = false
         if image != nil { return }
         do {
             let img = try await ImagePipeline.load(u)
