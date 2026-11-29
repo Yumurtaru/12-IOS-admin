@@ -155,6 +155,7 @@ final class Session: ObservableObject {
         // Токен на сервере погашен (выход) — снова нужны локальные баннеры до новой регистрации.
         AdminPush.forgetRegistration()
         Notifier.shared.reset()
+        AppRouter.shared.reset()
         notice = text
         state = .loggedOut
     }

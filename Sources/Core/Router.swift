@@ -69,6 +69,13 @@ final class AppRouter: ObservableObject {
         tab = .more
     }
 
+    /// Выход: вкладка, стек «Ещё» и deep link прежнего сеанса не переходят к следующему входу.
+    func reset() {
+        tab = .dashboard
+        morePath = []
+        openIds = [:]
+    }
+
     /// id для корня вкладки (передаётся корню вкладки как openId).
     func openId(for t: Tab) -> Int? { openIds[t] }
 
@@ -78,6 +85,8 @@ final class AppRouter: ObservableObject {
     /// Ссылка `yumurta-admin://section/<ключ>/<id>?tab=<вкладка>` (id и tab необязательны).
     func handle(url: URL) {
         guard url.scheme == "yumurta-admin" else { return }
+        // Волна 65: не вошли — ссылка ничего не открывает (человек остаётся на экране входа).
+        guard Session.shared.isLoggedIn else { return }
         var parts = url.pathComponents.filter { $0 != "/" }
         if let host = url.host, !host.isEmpty { parts.insert(host, at: 0) }
         guard parts.count >= 2, parts[0] == "section", let section = AdminSection(rawValue: parts[1]) else { return }
@@ -89,6 +98,9 @@ final class AppRouter: ObservableObject {
 
     /// Тап по уведомлению: локальному (userInfo["section"], ["id"], ["subtab"]) или серверному (["type"]).
     func handleNotification(userInfo: [AnyHashable: Any]) {
+        // Волна 65: тап по старому уведомлению после выхода / «Сессия истекла» — экран входа, а не раздел,
+        // который открылся бы сам после следующего входа (возможно, другого человека).
+        guard Session.shared.isLoggedIn else { return }
         let id = AppRouter.intValue(userInfo["id"])
         if let key = userInfo["section"] as? String, let section = AdminSection(rawValue: key) {
             open(section: section, id: id, subtab: userInfo["subtab"] as? String)
