@@ -128,6 +128,7 @@ enum ReviewsFormat {
 
     /// «★★★★☆» по оценке 0…5.
     static func stars(_ n: Int) -> String {
+        if n <= 0 { return "Без оценки" }
         let k = max(0, min(5, n))
         return String(repeating: "★", count: k) + String(repeating: "☆", count: 5 - k)
     }

@@ -20,6 +20,9 @@ struct AppSettingsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Настройки приложения")
         .task { await notifier.refreshAuthorization() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await notifier.refreshAuthorization() }
+        }
         .confirmationDialog("Выйти из аккаунта?", isPresented: $askSignOut, titleVisibility: .visible) {
             Button("Выйти", role: .destructive) {
                 signingOut = true
@@ -117,7 +120,7 @@ struct AppSettingsView: View {
         case .denied:
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
                 }
             } label: {
                 Label("Открыть настройки iOS", systemImage: "gear")
