@@ -185,9 +185,19 @@ enum Fmt {
     /// URL для звонка (tel:) или nil.
     static func phoneURL(_ s: String?) -> URL? {
         guard let raw = s else { return nil }
-        let digits = raw.filter { $0.isNumber || $0 == "+" }
-        guard digits.count >= 6 else { return nil }
-        return URL(string: "tel:" + digits)
+        // А17 (как courier Fmt.telNumber): в карточке бывает «8-863-…, 8-928-…» или «… доб. 12» — раньше всё склеивалось
+        // в один несуществующий номер (и «½», «²», арабские цифры попадали в tel:). Набираем первый номер без добавочного.
+        for part in raw.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isNewline }) {
+            var t = String(part)
+            if let r = t.range(of: #"\s*(?:доб\.?|ext\.?|#)"#, options: [.regularExpression, .caseInsensitive]) {
+                t = String(t[..<r.lowerBound])
+            }
+            t = t.trimmingCharacters(in: .whitespacesAndNewlines)
+            let digits = String(t.filter { ($0.isASCII && $0.isNumber) || $0 == "+" })
+            if digits.filter({ $0 != "+" }).count < 5 { continue }
+            return URL(string: "tel:" + digits)
+        }
+        return nil
     }
 
     /// «5 заказов» — число и слово в нужной форме.

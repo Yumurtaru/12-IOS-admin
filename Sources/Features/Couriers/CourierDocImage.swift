@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 /// Фото, открытое на весь экран (для `.fullScreenCover(item:)`).
 struct CourierPhoto: Identifiable {
@@ -8,6 +9,29 @@ struct CourierPhoto: Identifiable {
     let title: String
     /// Уже загруженная картинка.
     let image: UIImage
+}
+
+/// Разбор фото документа вне главного потока (см. CourierImageLoader.load).
+enum CourierImageDecode {
+    static let maxPixel = 2560
+
+    /// Файл → картинка не крупнее maxPixel по большей стороне, с учётом поворота из EXIF. Не вышло — как раньше, UIImage(data:).
+    static func image(at url: URL) -> UIImage? {
+        let srcOpts = [kCGImageSourceShouldCache: false] as CFDictionary
+        if let src = CGImageSourceCreateWithURL(url as CFURL, srcOpts) {
+            let opts: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+            ]
+            if let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) {
+                return UIImage(cgImage: cg)
+            }
+        }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
+    }
 }
 
 /// Кэш документов курьеров в памяти (на диск не пишем — это личные документы).
@@ -74,8 +98,10 @@ final class CourierImageLoader: ObservableObject {
             let file = try await API.shared.download(path, suggestedName: "photo.jpg")
             // Временную папку с документом удаляем на любом исходе (и если чтение упало).
             defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-            let data = try Data(contentsOf: file)
-            if let img = UIImage(data: data) {
+            // А17: чтение и разбор фото (до 12 Мп, HEIC с телефона) — вне главного потока, с уменьшением до 2560 px и поворотом
+            // по EXIF: UIImage(data:) раскодировал бы картинку целиком лениво, при первой отрисовке, на главном потоке.
+            let decoded = await Task.detached(priority: .userInitiated) { CourierImageDecode.image(at: file) }.value
+            if let img = decoded {
                 image = img
                 CourierImageCache.set(img, key)
             } else {
