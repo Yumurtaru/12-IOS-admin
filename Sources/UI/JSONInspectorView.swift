@@ -120,8 +120,7 @@ struct JSONNodeRow: View {
             keyValue
                 .contextMenu {
                     Button {
-                        UIPasteboard.general.string = value.raw
-                        Haptics.tap()
+                        Clipboard.copy(value.raw)
                     } label: { Label("Скопировать значение", systemImage: "doc.on.doc") }
                 }
         }

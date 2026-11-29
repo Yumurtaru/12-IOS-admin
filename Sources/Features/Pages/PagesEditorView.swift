@@ -64,7 +64,9 @@ struct PagesEditorView: View {
             Section {
                 FormTextField("Заголовок", text: $title, prompt: "О компании")
             } footer: {
-                if isNew {
+                if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("Укажите заголовок страницы.")
+                } else if isNew {
                     Text("Адрес страницы сервер составит из заголовка.")
                 }
             }

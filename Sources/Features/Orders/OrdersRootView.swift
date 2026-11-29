@@ -316,11 +316,21 @@ struct OrdersFilterSheet: View {
                 } header: {
                     Text("Магазин")
                 } footer: {
-                    Text("ID виден в карточке магазина.")
+                    if shopInvalid {
+                        Text("ID магазина — целое число больше нуля.").foregroundColor(Brand.red)
+                    } else {
+                        Text("ID виден в карточке магазина.")
+                    }
                 }
-                Section("Сумма заказа") {
+                Section {
                     FormDecimalField("От", text: $minText)
                     FormDecimalField("До", text: $maxText)
+                } header: {
+                    Text("Сумма заказа")
+                } footer: {
+                    if amountsInvalid {
+                        Text("Сумма — число, не больше двух знаков после запятой.").foregroundColor(Brand.red)
+                    }
                 }
                 Section {
                     Button("Сбросить всё", role: .destructive) { reset() }

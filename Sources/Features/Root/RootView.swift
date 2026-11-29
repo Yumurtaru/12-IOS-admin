@@ -15,6 +15,7 @@ struct RootView: View {
                 LoginView()
             }
             overlay
+            CopiedToastHost()
         }
         .animation(.easeInOut(duration: 0.2), value: lock.isLocked)
         .animation(.easeInOut(duration: 0.2), value: session.isLoggedIn)

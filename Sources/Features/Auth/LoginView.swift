@@ -94,6 +94,12 @@ struct PasswordStepView: View {
                 ErrorBanner(message: e)
             }
 
+            if !email.isEmpty && !email.contains("@") {
+                Text("Введите e-mail целиком, с «@».")
+                    .font(.footnote)
+                    .foregroundColor(Brand.muted)
+            }
+
             Button {
                 submit()
             } label: {

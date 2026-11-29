@@ -138,8 +138,7 @@ struct AuditEntryView: View {
             }
             if let t = detailsText {
                 Button {
-                    UIPasteboard.general.string = t
-                    Haptics.tap()
+                    Clipboard.copy(t)
                 } label: {
                     Label("Скопировать подробности", systemImage: "doc.on.doc")
                 }

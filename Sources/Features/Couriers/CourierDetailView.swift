@@ -1079,6 +1079,14 @@ struct CourierAdjustSheet: View {
     private var noteText: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canSubmit: Bool { !op.locked && amountValue != nil && shopId != nil && !noteText.isEmpty }
 
+    /// Почему «Записать» недоступно (nil — всё заполнено).
+    private var submitProblem: String? {
+        if shopId == nil { return "Укажите номер заведения" }
+        if amountValue == nil { return "Укажите сумму больше нуля" }
+        if noteText.isEmpty { return "Напишите, за что поправка" }
+        return nil
+    }
+
     private var shopName: String {
         guard let sid = shopId else { return "—" }
         if let s = shops.first(where: { $0.id == sid }) { return s.name }
@@ -1121,6 +1129,9 @@ struct CourierAdjustSheet: View {
                 MoneyOpUnknownSection(guardian: op, whereText: "журнал поправок") { check() }
                 if !op.unknown {
                     Section {
+                        if let p = submitProblem, !op.locked {
+                            Text(p).font(.footnote).foregroundColor(Brand.muted)
+                        }
                         Button {
                             guard canSubmit else { return }
                             askConfirm = true

@@ -687,8 +687,7 @@ struct DatabaseValueRow: View {
         }
         .contextMenu {
             Button {
-                UIPasteboard.general.string = DatabaseFmt.editValue(value)
-                Haptics.tap()
+                Clipboard.copy(DatabaseFmt.editValue(value))
             } label: { Label("Скопировать значение", systemImage: "doc.on.doc") }
         }
     }

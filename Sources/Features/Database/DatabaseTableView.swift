@@ -548,8 +548,7 @@ struct DatabaseDDLView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
-                    UIPasteboard.general.string = sql
-                    Haptics.tap()
+                    Clipboard.copy(sql)
                 } label: {
                     Image(systemName: "doc.on.doc")
                 }

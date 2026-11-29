@@ -42,10 +42,57 @@ struct KVRow: View {
         .contextMenu {
             if copyable {
                 Button {
-                    UIPasteboard.general.string = value
-                    Haptics.tap()
+                    Clipboard.copy(value)
                 } label: { Label("Скопировать", systemImage: "doc.on.doc") }
             }
+        }
+    }
+}
+
+/// Копирование в буфер с подтверждением «Скопировано» (плашка внизу экрана, см. CopiedToastHost в RootView).
+enum Clipboard {
+    static func copy(_ text: String, message: String = "Скопировано") {
+        UIPasteboard.general.string = text
+        Haptics.tap()
+        NotificationCenter.default.post(name: .adminCopied, object: nil, userInfo: ["message": message])
+    }
+}
+
+extension Notification.Name {
+    static let adminCopied = Notification.Name("ru.marketplace.admin.copied")
+}
+
+/// Плашка «Скопировано»: слушает Clipboard.copy и гаснет через 1,5 с.
+struct CopiedToastHost: View {
+    @State private var message: String?
+    @State private var token = 0
+
+    var body: some View {
+        VStack {
+            Spacer()
+            if let m = message {
+                Text(m)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Color.black.opacity(0.8)))
+                    .padding(.bottom, 90)
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .onReceive(NotificationCenter.default.publisher(for: .adminCopied)) { note in
+            show((note.userInfo?["message"] as? String) ?? "Скопировано")
+        }
+    }
+
+    private func show(_ text: String) {
+        token += 1
+        let mine = token
+        withAnimation { message = text }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if token == mine { withAnimation { message = nil } }
         }
     }
 }

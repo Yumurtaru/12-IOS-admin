@@ -67,9 +67,15 @@ struct ModerationReasonSheet: View {
                         }
                     }
                 }
-                Section("Причина") {
+                Section {
                     TextField(placeholder, text: $text, axis: .vertical)
                         .lineLimit(2...6)
+                } header: {
+                    Text("Причина")
+                } footer: {
+                    if !allowEmpty && trimmed.isEmpty {
+                        Text("Причина обязательна — выберите из списка или напишите свою.")
+                    }
                 }
                 if let e = error {
                     Section { ErrorBanner(message: e) }

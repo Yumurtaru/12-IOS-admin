@@ -306,7 +306,9 @@ struct CitiesEditorSheet: View {
                                    subtitle: "Отключённый город пропадает из выбора, данные сохраняются")
                     }
                 } footer: {
-                    if cityId == nil {
+                    if trimmedName.isEmpty {
+                        Text("Укажите название города.")
+                    } else if cityId == nil {
                         Text("Новый город сразу включён.")
                     }
                 }
