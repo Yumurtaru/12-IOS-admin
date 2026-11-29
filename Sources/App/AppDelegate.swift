@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         InstallMark.checkOnce()   // новая установка после удаления: токены Keychain прежнего человека стираются
         Notifier.registerBackgroundTask()
+        NumericKeyboardDone.install()
         Task { @MainActor in
             await Notifier.shared.refreshAuthorization()
             await AdminPush.registerForRemoteIfAuthorized()
@@ -88,6 +89,35 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 // а она может не отреагировать на отмену вовремя.
                 completionHandler(.newData)
                 group.cancelAll()
+            }
+        }
+    }
+}
+
+/// Цифровые клавиатуры iOS (numberPad/decimalPad/phonePad) без клавиши «Return» — закрыть их нечем.
+/// Один раз на всё приложение: при начале ввода в такое поле добавляем над клавиатурой кнопку «Готово».
+/// Поля с уже заданной своей панелью не трогаем; вид остальных клавиатур не меняется.
+enum NumericKeyboardDone {
+    private static var installed = false
+
+    static func install() {
+        guard !installed else { return }
+        installed = true
+        NotificationCenter.default.addObserver(forName: UITextField.textDidBeginEditingNotification,
+                                               object: nil, queue: .main) { note in
+            guard let field = note.object as? UITextField, field.inputAccessoryView == nil else { return }
+            switch field.keyboardType {
+            case .numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad:
+                let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+                bar.items = [
+                    UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+                    UIBarButtonItem(title: "Готово", style: .done, target: field, action: #selector(UIResponder.resignFirstResponder))
+                ]
+                bar.sizeToFit()
+                field.inputAccessoryView = bar
+                field.reloadInputViews()
+            default:
+                break
             }
         }
     }

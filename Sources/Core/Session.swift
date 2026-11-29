@@ -223,7 +223,9 @@ final class AppLock: ObservableObject {
         defer { backgroundedAt = nil }
         guard let since = backgroundedAt else { return }
         guard isEnabled, Session.shared.isLoggedIn, isAvailable else { return }
-        if Date().timeIntervalSince(since) >= AppLock.relockAfter {
+        // since > now — часы телефона перевели назад: по ним срок не проверить, закрываем (безопаснее).
+        let away = Date().timeIntervalSince(since)
+        if away >= AppLock.relockAfter || away < 0 {
             isLocked = true
         }
     }

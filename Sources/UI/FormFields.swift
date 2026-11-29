@@ -30,11 +30,21 @@ struct FormTextField: View {
         self.autocapitalize = autocapitalize
     }
 
+    /// Подсказка автозаполнения по типу клавиатуры (телефон/почта); для остальных — нет.
+    private var contentType: UITextContentType? {
+        switch keyboard {
+        case .phonePad: return .telephoneNumber
+        case .emailAddress: return .emailAddress
+        default: return nil
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             FieldTitle(title)
             TextField(prompt, text: $text)
                 .keyboardType(keyboard)
+                .textContentType(contentType)
                 .textInputAutocapitalization(autocapitalize ? .sentences : .never)
                 .autocorrectionDisabled(!autocapitalize)
         }
