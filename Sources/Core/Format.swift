@@ -61,6 +61,11 @@ enum Fmt {
     /// Со знаком: «+1 000 ₽» / «−250 ₽».
     static func moneySigned(_ v: Decimal?) -> String {
         guard let value = v else { return "—" }
+        // Волна 59 (AD-1): меньше копейки («-0,001») — это ноль: без знака, а не «−0 ₽».
+        var cents = Decimal()
+        var src = value
+        NSDecimalRound(&cents, &src, 2, .plain)
+        if cents == 0 { return money(0) }
         if value < 0 { return "−" + money(-value) }
         return "+" + money(value)
     }

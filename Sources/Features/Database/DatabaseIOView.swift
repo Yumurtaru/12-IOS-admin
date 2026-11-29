@@ -126,6 +126,8 @@ struct DatabaseIOTab: View {
             let res = try await DatabaseLongCall.json("POST", "/api/admin/db/backup", body: finalPayload, timeout: 660)
             let d = res.result.data
             await reload.load()
+            // Волна 61 (AD-1): выгрузка готова — отметки таблиц снимаются (повторное «Выгрузить выбранные» не уйдёт с прежним выбором).
+            await MainActor.run { selected = [] }
             let text: String = "Готово: " + d["file"].stringValue + " (" + DatabaseFmt.size(d["size"]) + "). Файл — во вкладке «Копии»."
             return DatabaseOutcome(text: text)
         }
@@ -200,6 +202,8 @@ struct DatabaseIOTab: View {
                                                                mime: mime, fields: finalFields, timeout: 960)
                 let d = res.result.data
                 await reload.load()
+                // Волна 61 (AD-2): импорт выполнен — файл сбрасывается, второй «Выполнить импорт» тем же файлом не остаётся под рукой.
+                await MainActor.run { pickedURL = nil; pickedSize = 0 }
                 let text: String = "Импорт выполнен, запросов: " + Fmt.number(d["executed"]) + ". Страховочная копия: " + d["safety"].stringValue
                 return DatabaseOutcome(text: text)
             } catch let e as APIError {
