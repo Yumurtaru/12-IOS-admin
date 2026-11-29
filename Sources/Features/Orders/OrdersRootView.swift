@@ -125,7 +125,8 @@ enum OrdersLabels {
         case "refunded": return "Деньги возвращены"
         case "awaiting_courier_cash": return "Наличные у курьера"
         case "": return "—"
-        default: return c
+        // Волна 52 (AD-2): новый/неизвестный код (failed, canceled…) — русская подпись из общего словаря, а не латиница.
+        default: return Fmt.statusLabel(c)
         }
     }
 

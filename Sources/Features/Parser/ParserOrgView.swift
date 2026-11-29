@@ -116,7 +116,14 @@ struct ParserOrgView: View {
             let name = (i >= 1 && i <= 7) ? days[i] : k
             let v = h[k] ?? .null
             if v.isNull { continue }
-            parts.append(name + " " + v["open"].stringValue + "–" + v["close"].stringValue)
+            // Волна 51 (AD-1): выходной (closed: true или нет времени) — «Пн выходной», а не «Пн –».
+            let open = v["open"].stringValue
+            let close = v["close"].stringValue
+            if v["closed"].boolValue || open.isEmpty || close.isEmpty {
+                parts.append(name + " выходной")
+            } else {
+                parts.append(name + " " + open + "–" + close)
+            }
         }
         return parts.isEmpty ? "—" : parts.joined(separator: ", ")
     }
