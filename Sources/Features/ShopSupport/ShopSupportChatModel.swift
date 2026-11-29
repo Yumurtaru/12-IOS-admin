@@ -404,15 +404,24 @@ final class ShopSupportChatModel: ObservableObject {
     /// Файл до 10 МБ (и из iCloud) читаем НЕ на главном потоке — интерфейс не замирает;
     /// проверки и показ — уже на главном.
     private func attachPDF(url: URL) async {
-        let read = Task.detached(priority: .userInitiated) { () -> Data? in
+        let limit = maxFile
+        let read = Task.detached(priority: .userInitiated) { () -> (Data?, Bool) in
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let mapped = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+            // Размер — до чтения: огромный файл не грузим в память ради отказа.
+            if limit > 0, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > limit {
+                return (nil, true)
+            }
+            guard let mapped = try? Data(contentsOf: url, options: .mappedIfSafe) else { return (nil, false) }
             // Копия, пока доступ к файлу открыт: отображённые страницы после
             // stopAccessing… могли бы оказаться недоступны при отправке.
-            return mapped.withUnsafeBytes { Data($0) }
+            return (mapped.withUnsafeBytes { Data($0) }, false)
         }
-        let loaded = await read.value
+        let (loaded, tooBig) = await read.value
+        if tooBig {
+            sendError = "Файл больше " + ShopSupportFmt.megabytes(maxFile) + "."
+            return
+        }
         guard let data = loaded, !data.isEmpty else {
             sendError = "Не удалось прочитать файл. Если он в iCloud — дождитесь загрузки и выберите снова."
             return
@@ -426,7 +435,8 @@ final class ShopSupportChatModel: ObservableObject {
             sendError = "Файл больше " + ShopSupportFmt.megabytes(maxFile) + "."
             return
         }
-        let name = url.lastPathComponent.isEmpty ? "Документ.pdf" : url.lastPathComponent
+        var name = url.lastPathComponent.isEmpty ? "Документ.pdf" : url.lastPathComponent
+        if !name.lowercased().hasSuffix(".pdf") { name += ".pdf" }
         attachment = ShopSupportOutgoingFile(data: data, fileName: name, mime: "application/pdf", preview: nil)
         sendError = nil
     }

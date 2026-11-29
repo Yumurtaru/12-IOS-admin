@@ -63,6 +63,11 @@ enum CourierImageCache {
         cache.setObject(image, forKey: key as NSString, cost: cost)
     }
 
+    /// Забыть все документы (выход из аккаунта): личные фото не должны остаться следующему входу.
+    static func removeAll() {
+        cache.removeAllObjects()
+    }
+
     /// Забыть картинку (карточку обновили «потянув» — фото могли замениться).
     static func remove(path: String, version: String) {
         cache.removeObject(forKey: key(path: path, version: version) as NSString)

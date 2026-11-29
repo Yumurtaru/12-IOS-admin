@@ -308,7 +308,7 @@ final class API {
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
                                                         attributes: [.protectionKey: FileProtectionType.complete])
                 let clean = (name as NSString).lastPathComponent
-                let dest = dir.appendingPathComponent(clean.isEmpty ? "file" : clean)
+                let dest = dir.appendingPathComponent(TempFiles.safeName(clean))
                 try FileManager.default.moveItem(at: tmp, to: dest)
                 try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: dest.path)
                 return dest
@@ -633,13 +633,19 @@ enum TempFiles {
         root.appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
 
+    /// Имя без служебных "." и ".." (иначе путь выйдет из своей подпапки).
+    static func safeName(_ clean: String) -> String {
+        let t = clean.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (t.isEmpty || t == "." || t == "..") ? "file" : clean
+    }
+
     /// Записать данные файлом `name` в новую подпапку с защитой complete.
     static func write(_ data: Data, name: String) throws -> URL {
         let dir = newFolder()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
                                                 attributes: [.protectionKey: FileProtectionType.complete])
         let clean = (name as NSString).lastPathComponent
-        let url = dir.appendingPathComponent(clean.isEmpty ? "file" : clean)
+        let url = dir.appendingPathComponent(safeName(clean))
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

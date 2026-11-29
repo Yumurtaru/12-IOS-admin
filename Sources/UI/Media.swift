@@ -197,6 +197,12 @@ enum ImagePipeline {
         return URLSession(configuration: cfg)
     }()
 
+    /// Забыть всё (выход из аккаунта): память и диск — следующий вход начинает с чистого кэша.
+    static func clearAll() {
+        memory.removeAllObjects()
+        session.configuration.urlCache?.removeAllCachedResponses()
+    }
+
     /// Уже раскодированная картинка из памяти.
     static func memoryImage(for url: URL) -> UIImage? {
         memory.object(forKey: url as NSURL)

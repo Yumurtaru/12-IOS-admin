@@ -148,6 +148,8 @@ final class Session: ObservableObject {
         TokenStore.shared.clear()
         API.clearCookies()
         TempFiles.clearAll()
+        ImagePipeline.clearAll()
+        CourierImageCache.removeAll()
         UserDefaults.standard.removeObject(forKey: userKey)
         user = .null
         // Токен на сервере погашен (выход) — снова нужны локальные баннеры до новой регистрации.
