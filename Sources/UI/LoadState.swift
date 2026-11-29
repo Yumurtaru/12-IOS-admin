@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// Состояние загрузки экрана.
 enum LoadState: Equatable {
@@ -128,7 +129,11 @@ final class ObjectLoader: ObservableObject {
     init(path: String, query: [String: String?] = [:]) {
         self.path = path
         self.query = query
+        // Волна 37: карточки (ObjectLoader) после долгого фона сами НЕ перечитываются — форма правки
+        // могла бы потерять введённое; обновляют списки (PagedListModel) и жест «потянуть».
     }
+
+    private var returnObserver: AnyCancellable?
 
     /// Загрузить, если ещё не загружено.
     func loadIfNeeded() async {
@@ -173,4 +178,9 @@ final class ObjectLoader: ObservableObject {
 
     /// Ошибка «тихого» обновления (данные на экране старые). Показывайте ErrorBanner.
     @Published var lastRefreshError: String?
+}
+
+extension Notification.Name {
+    /// Волна 37: приложение вернулось из фона после долгого перерыва — открытые экраны перечитывают данные.
+    static let adminReturnedAfterLongAway = Notification.Name("adminReturnedAfterLongAway")
 }

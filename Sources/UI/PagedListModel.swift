@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// Постраничный загрузчик списка с поиском и фильтрами.
 ///
@@ -74,6 +75,40 @@ final class PagedListModel: ObservableObject {
     private var replacedDuringLoad: [String: JSON] = [:]
 
     private var loadInFlight: Bool { firstPageInFlight || isLoadingMore }
+    /// Волна 37: возврат из долгого фона — тихо перечитать список (строки остаются до ответа).
+    private var returnObserver: AnyCancellable?
+
+    private func observeReturn() {
+        returnObserver = NotificationCenter.default.publisher(for: .adminReturnedAfterLongAway)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in await self?.refreshAfterLongAway() }
+            }
+    }
+
+    private func refreshAfterLongAway() async {
+        guard !loadInFlight else { return }
+        // Прокрутили дальше первой страницы — не схлопываем список и позицию (обновит жест «потянуть»).
+        guard page <= 1 else { return }
+        switch state {
+        case .loaded, .empty: await refresh()
+        default: break
+        }
+    }
+
+    /// Волна 35: задан ли поиск или один из снимаемых фильтров (пустой список — «ничего не нашлось»).
+    func hasActiveQuery(clearable keys: [String]) -> Bool {
+        if !searchText.trimmingCharacters(in: .whitespaces).isEmpty { return true }
+        return keys.contains { filters[$0] != nil }
+    }
+
+    /// Сбросить поиск и снимаемые фильтры одной перезагрузкой.
+    func resetQuery(clearing keys: [String]) {
+        for k in keys { filters[k] = nil }
+        if !searchText.isEmpty { searchText = "" }
+        searchTask?.cancel()
+        items = []
+        Task { await reload() }
+    }
 
     private func resetLoadEdits() {
         removedDuringLoad = []
@@ -104,6 +139,7 @@ final class PagedListModel: ObservableObject {
         self.baseQuery = baseQuery
         self.filters = filters
         self.perPage = perPage
+        observeReturn()
     }
 
     // MARK: - Управление

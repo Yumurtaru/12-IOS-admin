@@ -514,7 +514,7 @@ final class API {
     static func error(status: Int, message: String?, details: JSON) -> APIError {
         switch status {
         case 401: return .unauthorized(message ?? "Требуется вход")
-        case 403: return .forbidden(message ?? "Доступ запрещён", details: details)
+        case 403: return .forbidden(message ?? "Нет прав на это действие. Обратитесь к главному администратору.", details: details)
         case 404: return .notFound(message ?? "Не найдено")
         case 422: return .validation(message ?? "Проверьте правильность заполнения", fields: fieldErrors(details))
         case 429: return .server(status: 429, message: message ?? "Слишком много запросов. Подождите минуту.", details: details)

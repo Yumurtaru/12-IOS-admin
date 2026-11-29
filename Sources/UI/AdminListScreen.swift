@@ -90,12 +90,28 @@ struct AdminListScreen<Row: View, Destination: View>: View {
                 .frame(minHeight: 260)
                 .listRowSeparator(.hidden)
         case .empty(let text):
-            EmptyStateView(title: text ?? emptyText, systemImage: "tray")
+            emptyBlock(text)
                 .frame(minHeight: 260)
                 .listRowSeparator(.hidden)
         case .loaded:
             rows
             ListFooter(model: model)
+        }
+    }
+
+    /// Волна 35: пусто после поиска/фильтра — «Ничего не нашлось» со сбросом; иначе обычный текст экрана.
+    @ViewBuilder
+    private func emptyBlock(_ text: String?) -> some View {
+        let keys = filters.filter { $0.allLabel != nil }.map { $0.key }
+        if model.hasActiveQuery(clearable: keys) {
+            VStack(spacing: 12) {
+                EmptyStateView(title: "Ничего не нашлось", systemImage: "magnifyingglass",
+                               message: "Измените запрос или снимите фильтры.")
+                Button("Сбросить поиск и фильтры") { model.resetQuery(clearing: keys) }
+                    .buttonStyle(.bordered)
+            }
+        } else {
+            EmptyStateView(title: text ?? emptyText, systemImage: "tray")
         }
     }
 
