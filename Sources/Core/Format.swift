@@ -23,6 +23,8 @@ enum Fmt {
         f.decimalSeparator = ","
         f.minimumFractionDigits = 2
         f.maximumFractionDigits = 2
+        // Как на сервере: half-up (у NumberFormatter по умолчанию банковское half-even: 0,125 -> 0,12).
+        f.roundingMode = .halfUp
         return f
     }()
 
@@ -34,6 +36,8 @@ enum Fmt {
         f.decimalSeparator = ","
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 2
+        // Как на сервере: half-up (у NumberFormatter по умолчанию банковское half-even: 0,125 -> 0,12).
+        f.roundingMode = .halfUp
         return f
     }()
 
