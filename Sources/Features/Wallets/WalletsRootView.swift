@@ -11,9 +11,16 @@ import SwiftUI
 ///  * «Финансы» — GET /api/admin/finance за период (+ досписание сборов).
 ///
 /// `openId` — номер заявки на пополнение МАГАЗИНА (wallet_topups.id): она
-/// показывается первой на вкладке «Продавцы».
+/// показывается первой на вкладке «Продавцы». С вкладкой «Клиенты» (push account_wallet —
+/// «Удалён аккаунт с остатком на кошельке») `openId` — user_id: сразу открывается его кошелёк.
 struct WalletsRootView: View {
     let openId: Int?
+    /// Вкладка, с которой открыли раздел: от неё зависит, что такое openId.
+    private let startTab: WalletsTab
+    /// Кошелёк клиента из push account_wallet (открывается один раз).
+    @State private var clientWalletId: Int?
+    @State private var clientWalletShown = false
+    @State private var clientWalletHandled = false
 
     @State private var tab: WalletsTab = .sellers
     // Модели живут здесь, чтобы при переключении вкладок данные не терялись.
@@ -28,9 +35,14 @@ struct WalletsRootView: View {
 
     init(openId: Int? = nil, initialTab: WalletsTab = .sellers) {
         self.openId = openId
+        self.startTab = initialTab
         // Уведомление «пополнения клиентов висят» открывает сразу вкладку «Пополнения».
         _tab = State(initialValue: initialTab)
+        _clientWalletId = State(initialValue: initialTab == .clients ? openId : nil)
     }
+
+    /// Заявка магазина для подсветки — только если раздел открыт на «Продавцах».
+    private var sellersFocusId: Int? { startTab == .sellers ? openId : nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,13 +59,26 @@ struct WalletsRootView: View {
         .background(Brand.bg)
         .navigationTitle("Кошельки")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: openClientWalletOnce)
+        .navigationDestination(isPresented: $clientWalletShown) {
+            WalletsUserWalletView(userId: clientWalletId ?? 0, onChanged: {
+                await clients.refresh()
+            })
+        }
+    }
+
+    /// Как в «Курьерах»: переход по push — после появления экрана (в init iOS 16 его не выполняет), один раз.
+    private func openClientWalletOnce() {
+        guard !clientWalletHandled, let uid = clientWalletId, uid > 0 else { return }
+        clientWalletHandled = true
+        clientWalletShown = true
     }
 
     @ViewBuilder
     private var content: some View {
         switch tab {
         case .sellers:
-            WalletsSellersView(loader: sellers, focusId: openId)
+            WalletsSellersView(loader: sellers, focusId: sellersFocusId)
         case .clients:
             WalletsClientsView(model: clients)
         case .topups:

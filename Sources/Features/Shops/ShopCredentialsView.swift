@@ -129,9 +129,10 @@ struct ShopCredentialsSections: View {
             actionsSection
             if let text = creds.shareText {
                 Section {
+                    // Круг А №10: в тексте пароль владельца открытым текстом — без выделения
+                    // (системное «Скопировать» — без срока и на Mac/iPad). Копировать — кнопкой выше.
                     Text(text)
                         .font(.footnote)
-                        .textSelection(.enabled)
                 } header: {
                     Text("Текст для владельца")
                 }
@@ -259,7 +260,7 @@ struct ShopCredentialsSections: View {
                 // Лист «Поделиться» висит на самой кнопке: модификатор на Group
                 // размножился бы на каждую секцию.
                 .sheet(isPresented: $showShare) {
-                    ShareSheet(items: [text])
+                    ShareSheet(items: [text], excluded: [.copyToPasteboard])
                 }
             }
             if let open = onOpenShop, let sid = creds.shopId {

@@ -74,6 +74,8 @@ final class AppRouter: ObservableObject {
         tab = .dashboard
         morePath = []
         openIds = [:]
+        // Текст push о запросе по ПДн прежнего сеанса следующему не показываем.
+        PdRequestsPushStore.clear()
     }
 
     /// id для корня вкладки (передаётся корню вкладки как openId).
@@ -115,7 +117,12 @@ final class AppRouter: ObservableObject {
             if let key = target.idKey { objectId = AppRouter.intValue(userInfo[key]) }
             // Прежнее поведение shop_publish_request: shop_id, а если его нет — id.
             if objectId == nil && type == "shop_publish_request" { objectId = id }
-            open(section: target.section, id: objectId, subtab: target.subtab)
+            var sub = target.subtab
+            // Жалоба на комментарий ленты: в payload comment_id (на пост — post_id) → вкладка «Жалобы», «Комментарии».
+            if type == "feed_report" && userInfo["comment_id"] != nil { sub = "reports:comment" }
+            // Запрос по ПДн: раздела с API нет — экран-подсказка покажет текст самого push.
+            if type == "pd_request" { PdRequestsPushStore.remember(id: objectId, userInfo: userInfo) }
+            open(section: target.section, id: objectId, subtab: sub)
             return
         }
         tab = .inbox
@@ -149,6 +156,16 @@ final class AppRouter: ObservableObject {
         case "pool_courier": return (.couriers, "id", nil)
         case "pool_problem": return (.couriers, "id", "problems")
         case "pool_complaint": return (.couriers, "id", "complaints")
+        // Лента «Мой город» (CityFeed::report → notifyAdminsEvent): id — пост или комментарий,
+        // в payload post_id или comment_id → вкладка «Жалобы» и карточка, если она на первой странице.
+        case "feed_report": return (.cityFeed, "id", "reports")
+        // Чат города (CityChat::report): id = message_id → «Очередь» (жалобы в ней же) и карточка сообщения.
+        case "chat_report": return (.cityChat, "id", "queue")
+        // Удалён аккаунт с остатком на кошельке (_v1/01_core.php accountWalletReport): id = user_id →
+        // «Кошельки» → «Клиенты» и сразу кошелёк этого человека (запись обезличена, но остаётся).
+        case "account_wallet": return (.wallets, "id", "clients")
+        // Запрос по персональным данным (routes/profile.php): admin API нет — экран-подсказка (PdRequestsInfoView).
+        case "pd_request": return (.pdRequests, "id", nil)
         default: return nil
         }
     }

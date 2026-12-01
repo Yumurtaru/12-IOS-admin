@@ -11,11 +11,18 @@ import UIKit
 /// ```
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
+    /// Скрытые пункты меню. Для текста с паролем — [.copyToPasteboard]: системное «Скопировать»
+    /// кладёт его в общий буфер без срока и на Mac/iPad (копировать — только ShopCredentials.copySecret).
+    let excluded: [UIActivity.ActivityType]
 
-    init(items: [Any]) { self.items = items }
+    init(items: [Any], excluded: [UIActivity.ActivityType] = []) {
+        self.items = items
+        self.excluded = excluded
+    }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if !excluded.isEmpty { vc.excludedActivityTypes = excluded }
         // Окно закрыто (отправили или отменили) — временные файлы базы/CSV больше не нужны.
         let urls = items.compactMap { $0 as? URL }
         vc.completionWithItemsHandler = { _, _, _, _ in

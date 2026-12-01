@@ -228,9 +228,10 @@ struct TOTPStepView: View {
             Text("Это нужно один раз. Добавьте ключ в Google Authenticator (или аналог), затем введите 6 цифр из него.")
                 .font(.subheadline)
                 .foregroundColor(Brand.muted)
+            // Круг А №10: без выделения текста — системное «Скопировать» кладёт ключ в общий буфер
+            // без срока и передаёт на Mac/iPad. Копировать — только кнопкой (этот телефон, 10 минут).
             Text(groupedSecret)
                 .font(.body.monospaced())
-                .textSelection(.enabled)
                 .padding(12)
                 .frame(maxWidth: .infinity)
                 .background(Brand.card)

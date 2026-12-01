@@ -7,10 +7,19 @@ import SwiftUI
 /// `makeRoot(openId:)` — корневой экран раздела (`<Section>RootView`, параметр openId).
 enum AdminSection: String, CaseIterable, Identifiable, Hashable {
     case dashboard, registrations, shops, users, orders, returns, wallets, payouts, referrals
-    case products, reviews, complaints, ads, cities, plans, banners, pages, templates
+    case products, reviews, complaints, ads
+    // Модерация ленты «Мой город» и «Чата города» (как /admin/city-feed.php и /admin/city-chat.php,
+    // ручки /api/admin/feed/* и /api/admin/city-chat/*). Ссылка: yumurta-admin://section/city-feed/<id>?tab=reports
+    // (вкладка review|reports|published|rejected, «:comment» — комментарии), city-chat/<id>?tab=queue|messages.
+    case cityFeed = "city-feed"
+    case cityChat = "city-chat"
+    case cities, plans, banners, pages, templates
     // «Розыгрыши» (как /admin/giveaways.php на сайте, ручки /api/admin/giveaways*, волна А104):
     // участники, проведение розыгрыша, история. Номера телефонов по умолчанию скрыты.
     case campaigns, giveaways, support
+    // Запросы граждан по персональным данным (152-ФЗ, push pd_request). Admin API у сервера пока нет —
+    // раздел объясняет, где обработать запрос (PdRequestsInfoView).
+    case pdRequests = "pd-requests"
     // Переписка организаций с поддержкой площадки (как /admin/shop-support.php на сайте).
     // Ключ с дефисом — как у страницы сайта; в ссылке: yumurta-admin://section/shop-support/<shop_id>.
     case shopSupport = "shop-support"
@@ -45,6 +54,8 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .reviews: return "Отзывы"
         case .complaints: return "Жалобы"
         case .ads: return "Объявления"
+        case .cityFeed: return "Лента «Мой город»"
+        case .cityChat: return "Чат города"
         case .cities: return "Города"
         case .plans: return "Тарифы"
         case .banners: return "Баннеры"
@@ -53,6 +64,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .campaigns: return "Рассылки"
         case .giveaways: return "Розыгрыши"
         case .support: return "Поддержка"
+        case .pdRequests: return "Персональные данные"
         case .shopSupport: return "Сообщения продавцам"
         case .couriers: return "Курьеры"
         case .apps: return "Приложения"
@@ -84,6 +96,8 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .reviews: return "star"
         case .complaints: return "exclamationmark.triangle"
         case .ads: return "megaphone"
+        case .cityFeed: return "newspaper"
+        case .cityChat: return "text.bubble"
         case .cities: return "mappin.and.ellipse"
         case .plans: return "crown"
         case .banners: return "photo.on.rectangle"
@@ -92,6 +106,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .campaigns: return "paperplane"
         case .giveaways: return "rosette"
         case .support: return "headphones"
+        case .pdRequests: return "person.text.rectangle"
         case .shopSupport: return "bubble.left.and.bubble.right"
         case .couriers: return "car"
         case .apps: return "iphone"
@@ -136,6 +151,10 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
             // "reports" — вкладка «Жалобы» (push ad_report).
             let tab: AdsTab? = subtab == "reports" ? .reports : nil
             return AnyView(AdsRootView(openId: openId, initialTab: tab))
+        // openId — пост/комментарий (push feed_report), subtab — вкладка очереди («reports:comment» — комментарии).
+        case .cityFeed: return AnyView(CityFeedModRootView(openId: openId, subtab: subtab))
+        // openId — сообщение (push chat_report), subtab — "queue" | "messages" | "mutes" | "log".
+        case .cityChat: return AnyView(CityChatModRootView(openId: openId, subtab: subtab))
         case .cities: return AnyView(CitiesRootView(openId: openId))
         case .plans: return AnyView(PlansRootView(openId: openId))
         case .banners: return AnyView(BannersRootView(openId: openId))
@@ -145,6 +164,8 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         // openId — id розыгрыша (его карточка открывается сразу); subtab "history" — вкладка «История».
         case .giveaways: return AnyView(GiveawaysRootView(openId: openId, subtab: subtab))
         case .support: return AnyView(SupportRootView(openId: openId))
+        // openId — номер запроса из push pd_request.
+        case .pdRequests: return AnyView(PdRequestsInfoView(openId: openId))
         // openId — id организации (её чат открывается сразу), subtab "unread" — фильтр «Непрочитанные».
         case .shopSupport: return AnyView(ShopSupportRootView(openId: openId, subtab: subtab))
         // openId — user_id курьера (его карточка открывается сразу), subtab — вкладка раздела.

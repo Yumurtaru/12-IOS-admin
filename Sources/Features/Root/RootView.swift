@@ -35,8 +35,10 @@ struct RootView: View {
         if session.isLoggedIn && lock.isLocked {
             LockView()
                 .transition(.opacity)
-        } else if session.isLoggedIn && scenePhase != .active {
+        } else if scenePhase != .active {
             // В переключателе приложений не показываем данные площадки (и при выключенной блокировке: ПДн всех пользователей).
+            // Круг А №11: и на экране входа — при первой привязке 2FA там открыт ключ TOTP, а человек как раз
+            // уходит в приложение-аутентификатор; снимок с ключом остался бы в переключателе и кэше снимков iOS.
             PrivacyCover()
         }
     }
