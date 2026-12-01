@@ -6,6 +6,8 @@ struct RootView: View {
     @EnvironmentObject private var lock: AppLock
     @EnvironmentObject private var notifier: Notifier
     @Environment(\.scenePhase) private var scenePhase
+    /// Заслонка и блокировка в своём окне поверх листов и алертов (SecurityOverlay).
+    @ObservedObject private var securityOverlay = SecurityOverlay.shared
 
     var body: some View {
         ZStack {
@@ -19,6 +21,10 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: lock.isLocked)
         .animation(.easeInOut(duration: 0.2), value: session.isLoggedIn)
+        .onAppear(perform: syncSecurityOverlay)
+        .onChange(of: lock.isLocked) { _ in syncSecurityOverlay() }
+        .onChange(of: session.isLoggedIn) { _ in syncSecurityOverlay() }
+        .onChange(of: scenePhase) { _ in syncSecurityOverlay() }
         // id — блок отрабатывает заново после входа и после выхода.
         .task(id: session.isLoggedIn) {
             if session.isLoggedIn {
@@ -30,9 +36,18 @@ struct RootView: View {
         }
     }
 
+    /// Окно заслонки/блокировки — по входу, блокировке и активности сцены.
+    private func syncSecurityOverlay() {
+        securityOverlay.update(locked: session.isLoggedIn && lock.isLocked, inactive: scenePhase != .active)
+    }
+
+    /// Запасной путь: окно не создалось (нет сцены) — заслонка и блокировка в ZStack, как раньше
+    /// (листы они тогда не закрывают). Обычно всё рисует окно SecurityOverlay.
     @ViewBuilder
     private var overlay: some View {
-        if session.isLoggedIn && lock.isLocked {
+        if securityOverlay.usingWindow {
+            EmptyView()
+        } else if session.isLoggedIn && lock.isLocked {
             LockView()
                 .transition(.opacity)
         } else if scenePhase != .active {
