@@ -66,6 +66,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 completionHandler([])
                 return
             }
+            // Новое сообщение в обращении, которое открыто на экране: перечитать, без баннера.
+            let ticketRaw = info["id"]
+            let ticketId: Int? = (ticketRaw as? Int) ?? (ticketRaw as? String).flatMap { Int($0) }
+            if type == "support_ticket", let tid = ticketId, tid == SupportTicketLive.visibleId {
+                NotificationCenter.default.post(name: SupportTicketLive.poke, object: nil)
+                completionHandler([])
+                return
+            }
             completionHandler([.banner, .list, .sound])
         }
     }

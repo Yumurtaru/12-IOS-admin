@@ -163,8 +163,12 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         switch self {
         case .registrations, .publish, .documents, .shopTopups, .returns:
             return true
-        case .complaints, .support, .shopSupport, .adReports:
+        case .complaints, .shopSupport, .adReports:
             return true
+        // Сервер шлёт push только о новом обращении, но не о новом сообщении клиента в старом
+        // (оно лишь переоткрывает обращение — счётчик растёт): локальный баннер оставляем.
+        case .support:
+            return false
         // pool_courier / pool_problem / pool_complaint (core/CourierPool.php → notifyAdminsEvent).
         case .couriers, .courierProblems, .courierComplaints:
             return true

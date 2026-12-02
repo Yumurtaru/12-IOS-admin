@@ -159,7 +159,8 @@ struct AssistantMessageRow: View {
         let rating = message["rating"].int ?? 0
         if rating == 1 { parts.append("помогло") }
         if rating == -1 { parts.append("не помогло") }
-        if message["off_topic"].boolValue { parts.append("вне темы") }
+        // 0 — по теме, 1 — помощник отказал как посторонним, 2 — выглядело посторонним, но ответ дан.
+        if message["off_topic"].intValue == 1 { parts.append("вне темы") }
         return AssistantFmt.joined(parts)
     }
 

@@ -11,6 +11,14 @@ enum ReplyDrafts {
     }
 }
 
+/// Обращение, открытое на экране сейчас, и сигнал «перечитать» (push о новом сообщении клиента).
+enum SupportTicketLive {
+    @MainActor static var visibleId: Int?
+    static let poke = Notification.Name("yumurta.admin.supportTicket.poke")
+    /// Предел ответа: сервер молча режет текст до 2000 знаков.
+    static let maxReply = 2000
+}
+
 /// Переписка по обращению: сообщения пузырями, ответ снизу, «Закрыть обращение».
 ///
 /// Ответ уходит человеку в ленту уведомлений (и в Telegram, если обращение
@@ -30,6 +38,7 @@ struct SupportTicketView: View {
     @State private var nearBottom = true
     @State private var pendingClose: ConfirmAction?
     @FocusState private var inputFocused: Bool
+    @Environment(\.scenePhase) private var scenePhase
 
     init(id: Int, model: PagedListModel? = nil) {
         self.id = id
@@ -49,7 +58,18 @@ struct SupportTicketView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .task { await loader.loadIfNeeded() }
-        .onAppear { if draft.isEmpty { draft = ReplyDrafts.get("ticket-" + String(id)) } }
+        .task { await pollWhileVisible() }
+        .onAppear {
+            SupportTicketLive.visibleId = id
+            if draft.isEmpty { draft = ReplyDrafts.get("ticket-" + String(id)) }
+        }
+        .onDisappear { if SupportTicketLive.visibleId == id { SupportTicketLive.visibleId = nil } }
+        .onReceive(NotificationCenter.default.publisher(for: SupportTicketLive.poke)) { _ in
+            Task { await loader.load() }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await loader.load() } }
+        }
         .onChange(of: draft) { v in ReplyDrafts.set("ticket-" + String(id), v) }
         .sheet(isPresented: $showInfo) { infoSheet }
         .confirmAction($pendingClose) { try await closeTicket() }
@@ -115,8 +135,20 @@ struct SupportTicketView: View {
 
     // MARK: - Ввод ответа
 
+    /// Открытая карточка сама подтягивает новые сообщения клиента раз в 30 секунд.
+    private func pollWhileVisible() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            if Task.isCancelled { return }
+            if !sending { await loader.load() }
+        }
+    }
+
+    private var draftLength: Int { draft.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count }
+    private var overLimit: Bool { draftLength > SupportTicketLive.maxReply }
+
     private var canSend: Bool {
-        !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !sending && draftLength > 0 && !overLimit
     }
 
     private var composer: some View {
@@ -129,6 +161,12 @@ struct SupportTicketView: View {
                     .font(.caption)
                     .foregroundColor(Brand.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if draftLength >= SupportTicketLive.maxReply * 8 / 10 {
+                Text(String(draftLength) + " / " + String(SupportTicketLive.maxReply))
+                    .font(.caption)
+                    .foregroundColor(overLimit ? Brand.redText : Brand.muted)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("Ответ клиенту…", text: $draft, axis: .vertical)
@@ -165,7 +203,7 @@ struct SupportTicketView: View {
 
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !sending else { return }
+        guard !text.isEmpty, !sending, text.unicodeScalars.count <= SupportTicketLive.maxReply else { return }
         sending = true
         sendError = nil
         let tid = id

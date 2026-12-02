@@ -220,7 +220,7 @@ struct AdsCategoryEditView: View {
         let deactivating = !isNew && wasActive && !isActive
         let confirm: ConfirmAction? = deactivating
             ? ConfirmAction(title: "Выключить категорию?",
-                            message: "Активные объявления этой категории и её подкатегорий уйдут в архив. Оплаченный срок сохранится: когда категорию включат, авторы опубликуют их снова бесплатно.",
+                            message: "Активные объявления этой категории и её подкатегорий уйдут в архив. Оплаченный срок при этом продолжит идти: после включения категории объявления сами не вернутся, а неиспользованные дни могут пропасть.",
                             confirmLabel: "Выключить и сохранить", destructive: true)
             : nil
         return ActionButton("Сохранить", style: .plain, confirm: confirm) {

@@ -7,7 +7,7 @@ struct AdsReportsScreen: View {
     @ObservedObject var stats: ObjectLoader
     let ads: PagedListModel
 
-    @State private var blockTarget: AdsReportBox?
+    @State private var sheet: AdsReportSheet?
     @State private var blockInfo: String?
     @State private var info: String?
 
@@ -16,7 +16,7 @@ struct AdsReportsScreen: View {
                         emptyText: "Жалоб нет",
                         header: AnyView(AdsStatsHeader(stats: stats)),
                         row: { item in row(item) })
-            .sheet(item: $blockTarget, onDismiss: showBlockInfo) { t in blockSheet(t.json) }
+            .sheet(item: $sheet, onDismiss: showBlockInfo) { s in sheetContent(s) }
             .alert(info ?? "", isPresented: infoShown) {
                 Button("OK", role: .cancel) {}
             }
@@ -29,7 +29,8 @@ struct AdsReportsScreen: View {
     private func row(_ item: JSON) -> some View {
         AdsReportRow(report: item,
                      onClose: { try await close(item) },
-                     onBlock: { blockTarget = AdsReportBox(json: item) })
+                     onBlock: { sheet = .block(AdsReportBox(json: item)) },
+                     onOpen: { sheet = .ad(item["ad_id"].intValue) })
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button {
                     swipeClose(item)
@@ -60,6 +61,18 @@ struct AdsReportsScreen: View {
         Task { await Notifier.shared.refresh(force: true) }
     }
 
+    @ViewBuilder
+    private func sheetContent(_ s: AdsReportSheet) -> some View {
+        switch s {
+        case .block(let box):
+            blockSheet(box.json)
+        case .ad(let adId):
+            NavigationStack {
+                AdsReportAdLoader(adId: adId, ads: ads, stats: stats, reports: model)
+            }
+        }
+    }
+
     private func blockSheet(_ item: JSON) -> some View {
         let adId = item["ad_id"].intValue
         let title = item["ad_title"].stringValue
@@ -75,6 +88,7 @@ struct AdsReportsScreen: View {
             }
             await stats.load()
             await ads.refresh()
+            await model.refresh()
         }
     }
 
@@ -92,11 +106,57 @@ struct AdsReportBox: Identifiable {
     var id: String { json.stableID }
 }
 
+/// Какой лист открыт над жалобами: блокировка или карточка объявления (на одном виде — один `.sheet(item:)`).
+enum AdsReportSheet: Identifiable {
+    case block(AdsReportBox)
+    case ad(Int)
+
+    var id: String {
+        switch self {
+        case .block(let b): return "block-" + b.id
+        case .ad(let n): return "ad-" + String(n)
+        }
+    }
+}
+
+/// Карточка объявления по id из жалобы: GET /api/admin/ads/{id}.
+struct AdsReportAdLoader: View {
+    let adId: Int
+    let ads: PagedListModel
+    @ObservedObject var stats: ObjectLoader
+    let reports: PagedListModel
+    @StateObject private var loader: ObjectLoader
+    @Environment(\.dismiss) private var dismiss
+
+    init(adId: Int, ads: PagedListModel, stats: ObjectLoader, reports: PagedListModel) {
+        self.adId = adId
+        self.ads = ads
+        self.stats = stats
+        self.reports = reports
+        _loader = StateObject(wrappedValue: ObjectLoader(path: "/api/admin/ads/" + String(adId)))
+    }
+
+    var body: some View {
+        AsyncContent(state: loader.state, retry: { await loader.load() }) {
+            AdsAdDetailView(ad: loader.data, model: ads, stats: stats, onChanged: { await reports.refresh() })
+        }
+        .navigationTitle("Объявление #" + String(adId))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Готово") { dismiss() }
+            }
+        }
+        .task { await loader.loadIfNeeded() }
+    }
+}
+
 /// Строка жалобы на объявление с кнопками.
 struct AdsReportRow: View {
     let report: JSON
     let onClose: () async throws -> Void
     let onBlock: () -> Void
+    let onOpen: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -137,6 +197,12 @@ struct AdsReportRow: View {
         HStack(spacing: 16) {
             ActionButton("Закрыть жалобу", systemImage: "checkmark", style: .plain) {
                 try await onClose()
+            }
+            if report["ad_id"].intValue > 0 && !report["ad_status"].stringValue.isEmpty {
+                Button(action: onOpen) {
+                    Label("Объявление", systemImage: "doc.text.magnifyingglass")
+                }
+                .buttonStyle(.borderless)
             }
             if report["ad_status"].string != "blocked" && !report["ad_status"].stringValue.isEmpty {
                 Button(role: .destructive, action: onBlock) {

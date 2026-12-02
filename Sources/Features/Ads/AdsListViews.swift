@@ -125,10 +125,13 @@ struct AdsAdDetailView: View {
     /// закрывающегося листа iOS может не показать).
     @State private var blockInfo: String?
     @State private var enrichTried = false
+    /// Что сделать после блокировки/разблокировки (например, перечитать жалобы).
+    let onChanged: (() async -> Void)?
 
-    init(ad: JSON, model: PagedListModel, stats: ObjectLoader) {
+    init(ad: JSON, model: PagedListModel, stats: ObjectLoader, onChanged: (() async -> Void)? = nil) {
         self.model = model
         self.stats = stats
+        self.onChanged = onChanged
         _ad = State(initialValue: ad)
     }
 
@@ -248,7 +251,22 @@ struct AdsAdDetailView: View {
             apply(["status": .string("blocked"), "block_reason": .string(shown)])
             blockInfo = text
             await stats.load()
+            await reloadCard()
         }
+    }
+
+    /// После блокировки/разблокировки сервер меняет срок и сумму («Оплачено до»): перечитываем карточку
+    /// и сообщаем списку жалоб. Старый сервер без ручки — остаются локальные правки.
+    private func reloadCard() async {
+        let aid = id
+        if aid > 0, let one = try? await API.shared.get("/api/admin/ads/" + String(aid)), one.id == aid {
+            var fresh: [String: JSON] = [:]
+            for key in ["status", "block_reason", "expires_at", "paid", "delete_after"] {
+                if let v = one.object[key] { fresh[key] = v }
+            }
+            apply(fresh)
+        }
+        await onChanged?()
     }
 
     /// П-29.4: подробности карточки по id. Дописываем только недостающие поля —
@@ -278,6 +296,7 @@ struct AdsAdDetailView: View {
         apply(["status": .string(newStatus), "block_reason": .string("")])
         info = "Статус: " + AdsFormat.statusLabel(newStatus)
         await stats.load()
+        await reloadCard()
     }
 
     private func remove() async throws {
