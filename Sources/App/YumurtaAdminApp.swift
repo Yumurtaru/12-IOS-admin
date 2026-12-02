@@ -48,6 +48,7 @@ struct YumurtaAdminApp: App {
         case .active:
             lock.appDidBecomeActive()
             Task { await notifier.refreshAuthorization() }
+            Task { await AdminPush.retryPendingUnbind() }
             if session.isLoggedIn { notifier.start() }
             returnedFromBackground()
         case .background:

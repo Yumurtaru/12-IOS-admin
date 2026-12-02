@@ -56,6 +56,8 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
     // «Курьеры Yumurta»: заявки на проверке, проблемы с доставкой, жалобы по вызовам.
     case couriers, courierProblems, courierComplaints
     case cron
+    // Всё прочее, что сервер шлёт админу и чему нет своей строки (запрос по ПДн, остаток на удалённом кошельке и т.п.).
+    case other
 
     var id: String { rawValue }
 
@@ -79,6 +81,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .courierProblems: return "Проблемы с доставкой курьеров"
         case .courierComplaints: return "Жалобы по доставкам курьеров"
         case .cron: return "Фоновые задачи не запускаются"
+        case .other: return "Прочее"
         }
     }
 
@@ -102,6 +105,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .courierProblems: return "Проблема с доставкой"
         case .courierComplaints: return "Жалоба по доставке курьера"
         case .cron: return "Крон не работает"
+        case .other: return "Новое событие"
         }
     }
 
@@ -117,7 +121,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .shopSupport: return .shopSupport
         case .adReports: return .ads
         case .couriers, .courierProblems, .courierComplaints: return .couriers
-        case .cron: return .dashboard
+        case .cron, .other: return .dashboard
         }
     }
 
@@ -144,7 +148,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
     /// у остальных категорий поведение прежнее.
     var hiddenWithoutCount: Bool {
         switch self {
-        case .couriers, .courierProblems, .courierComplaints: return true
+        case .couriers, .courierProblems, .courierComplaints, .other: return true
         default: return false
         }
     }
@@ -164,20 +168,21 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         // pool_courier / pool_problem / pool_complaint (core/CourierPool.php → notifyAdminsEvent).
         case .couriers, .courierProblems, .courierComplaints:
             return true
-        case .onlinePayments, .walletReconcile, .userTopups, .reviews, .cron:
+        case .onlinePayments, .walletReconcile, .userTopups, .reviews, .cron, .other:
             return false
         }
     }
 
     /// Категория серверного push по его type (для переключателей в настройках).
-    static func forPushType(_ type: String) -> NotifyCategory? {
+    /// Типы без своей строки (account_wallet, pd_request, other, новые) — «Прочее».
+    static func forPushType(_ type: String) -> NotifyCategory {
         switch type {
         case "shop_registration": return .registrations
         case "shop_publish_request": return .publish
         case "org_document": return .documents
         case "topup_request": return .shopTopups
         case "return_request": return .returns
-        case "complaint": return .complaints
+        case "complaint", "feed_report", "chat_report": return .complaints
         case "support_ticket": return .support
         case "shop_support": return .shopSupport
         case "ad_report": return .adReports
@@ -185,7 +190,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case "pool_courier": return .couriers
         case "pool_problem": return .courierProblems
         case "pool_complaint": return .courierComplaints
-        default: return nil
+        default: return .other
         }
     }
 

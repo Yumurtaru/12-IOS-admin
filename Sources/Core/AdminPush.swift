@@ -60,6 +60,69 @@ enum AdminPush {
         UserDefaults.standard.set(hex, forKey: tokenKey)
     }
 
+    // ── Получатель push и отложенная отвязка ──────────────────────────────────
+    private static let lastUserKey = "admin.push.lastUser"
+
+    /// Запомнить id вошедшего (для сверки user_id получателя в push).
+    static func rememberUser(_ id: Int?) {
+        if let i = id, i > 0 { UserDefaults.standard.set(i, forKey: lastUserKey) }
+    }
+
+    /// Явный выход: id забываем — любой push с user_id после этого чужой.
+    static func forgetUser() {
+        UserDefaults.standard.removeObject(forKey: lastUserKey)
+    }
+
+    private static func intValue(_ v: Any?) -> Int? {
+        if let i = v as? Int { return i }
+        if let n = v as? NSNumber { return n.intValue }
+        if let s = v as? String { return Int(s.trimmingCharacters(in: .whitespaces)) }
+        return nil
+    }
+
+    /// Push не для вошедшего: после выхода (приложение ничего не показывает и не открывает) или
+    /// user_id получателя не совпадает с вошедшим. Нет user_id (локальное уведомление, старый
+    /// сервер) при входе — не чужой. Сессия кончилась сама (id помним) — свои push показываем.
+    @MainActor
+    static func isForeign(_ userInfo: [AnyHashable: Any]) -> Bool {
+        // Id вошедшего: запомненный при входе, а у вошедших до этой версии — из профиля сессии.
+        let stored = UserDefaults.standard.integer(forKey: lastUserKey)
+        let me = stored > 0 ? stored : (Session.shared.user["id"].int ?? 0)
+        let uid = intValue(userInfo["user_id"]) ?? 0
+        if !Session.shared.isLoggedIn { return uid <= 0 || me == 0 || me != uid }
+        return uid > 0 && me > 0 && me != uid
+    }
+
+    /// Выход без ответа сервера: запоминаем push-токен в Keychain и досылаем отвязку.
+    static func markPendingUnbind() {
+        guard let t = deviceToken, !t.isEmpty else { return }
+        Keychain.set(t, for: .pendingUnbind)
+    }
+
+    /// Вошли (в том числе тот же человек) — отвязывать токен не нужно.
+    static func clearPendingUnbind() {
+        Keychain.delete(.pendingUnbind)
+    }
+
+    /// Дослать отвязку, пока никто не вошёл. POST push/unregister без Authorization;
+    /// 2xx или 404 (старый сервер) — готово, иначе повторим при следующем запуске или возврате в приложение.
+    @MainActor
+    static func retryPendingUnbind() async {
+        guard !Session.shared.isLoggedIn, let t = Keychain.get(.pendingUnbind) else { return }
+        do {
+            _ = try await API.shared.request("POST", "/api/v1/push/unregister", body: ["token": t], auth: false, timeout: 15)
+            finishUnbind(t)
+        } catch {
+            if let e = error as? APIError, e.status == 404 { finishUnbind(t) }
+        }
+    }
+
+    @MainActor
+    private static func finishUnbind(_ token: String) {
+        // Пока шёл запрос, могли войти (запись сброшена) или выйти с другим токеном — чужое не трогаем.
+        if Keychain.get(.pendingUnbind) == token { Keychain.delete(.pendingUnbind) }
+    }
+
     /// Попросить у iOS токен APNs, если уведомления разрешены (токен нужен на будущее).
     @MainActor
     static func registerForRemoteIfAuthorized() async {

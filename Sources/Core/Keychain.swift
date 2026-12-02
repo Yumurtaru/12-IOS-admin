@@ -8,6 +8,8 @@ enum Keychain {
     enum Key: String {
         case accessToken = "ru.marketplace.admin.access_token"
         case refreshToken = "ru.marketplace.admin.refresh_token"
+        /// Push-токен, который надо отвязать от аккаунта после выхода без сети (в clearAll не входит).
+        case pendingUnbind = "ru.marketplace.admin.push_unbind_pending"
     }
 
     /// Записать строку (старое значение заменяется). true — успех.

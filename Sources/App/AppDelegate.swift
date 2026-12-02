@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         InstallMark.checkOnce()   // новая установка после удаления: токены Keychain прежнего человека стираются
+        Task { @MainActor in await AdminPush.retryPendingUnbind() }   // выход был без сети — досылаем отвязку push-токена
         Notifier.registerBackgroundTask()
         NumericKeyboardDone.install()
         Task { @MainActor in
@@ -47,9 +48,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let shopId: Int? = (shopRaw as? Int) ?? (shopRaw as? String).flatMap { Int($0) }
         // Категория: у локального — ключ category, у серверного push — по type.
         // Выключенная в настройках категория не показывает баннер при открытом приложении.
-        let category = raw.flatMap { NotifyCategory(rawValue: $0) } ?? NotifyCategory.forPushType(type ?? "")
+        let category: NotifyCategory = raw.flatMap { NotifyCategory(rawValue: $0) } ?? NotifyCategory.forPushType(type ?? "")
         Task { @MainActor in
-            if let cat = category, !Notifier.shared.isEnabled(cat) {
+            // Никто не вошёл или push адресован другому человеку (токен остался от прежнего входа) — без баннера.
+            if !Session.shared.isLoggedIn || AdminPush.isForeign(info) {
+                completionHandler([])
+                return
+            }
+            if !Notifier.shared.isEnabled(category) {
                 completionHandler([])
                 return
             }
@@ -69,7 +75,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         Task { @MainActor in
-            AppRouter.shared.handleNotification(userInfo: info)
+            // Чужой push (другой получатель / после выхода) ничего не открывает.
+            if !AdminPush.isForeign(info) { AppRouter.shared.handleNotification(userInfo: info) }
             completionHandler()
         }
     }

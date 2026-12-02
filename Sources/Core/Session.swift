@@ -88,7 +88,10 @@ final class Session: ObservableObject {
         // Cookie refresh_token после входа удаляется (не лежит на диске) — серверу передаём его в теле,
         // как продавец и курьер: иначе сессия закрывалась бы только по sid из access-токена.
         if let rt = TokenStore.shared.refreshToken, !rt.isEmpty { body["refresh_token"] = rt }
-        _ = try? await API.shared.request("POST", "/api/v1/auth/logout", body: body, timeout: 8)   // короткое ожидание: выход не должен висеть до 30 с (+refresh) при плохой связи
+        let loggedOut = (try? await API.shared.request("POST", "/api/v1/auth/logout", body: body, timeout: 8)) != nil   // короткое ожидание: выход не должен висеть до 30 с (+refresh) при плохой связи
+        // Не дошло (нет сети) — токен остался бы за этим аккаунтом: запоминаем и досылаем отвязку при старте/возврате.
+        if !loggedOut { AdminPush.markPendingUnbind() }
+        AdminPush.forgetUser()
         // Только при своём «Выйти» (при истёкшей сессии вернётся тот же человек и доведёт операцию).
         MoneyOpStore.clearAll()
         wipe(notice: nil)
@@ -101,8 +104,9 @@ final class Session: ObservableObject {
         // иначе push об админских событиях шли бы на разлогиненный телефон. Не ждём ответа.
         if let token = AdminPush.deviceToken {
             Task {
-                _ = try? await API.shared.request("POST", "/api/v1/push/unregister",
-                                                  body: ["token": token], auth: false)
+                let done = (try? await API.shared.request("POST", "/api/v1/push/unregister",
+                                                          body: ["token": token], auth: false)) != nil
+                if !done { AdminPush.markPendingUnbind() }   // не дошло — досылаем при старте/возврате в приложение
             }
         }
         wipe(notice: "Сессия истекла. Войдите снова.")
@@ -132,6 +136,9 @@ final class Session: ObservableObject {
         API.deleteCookie("refresh_token")
         user = u
         persistUser(u)
+        // Вошли — отложенная отвязка не нужна (тот же человек или новый: токен перепривяжет /push/register).
+        AdminPush.clearPendingUnbind()
+        AdminPush.rememberUser(u["id"].int)
         notice = nil
         AppLock.shared.didLogin()
         state = .loggedIn
