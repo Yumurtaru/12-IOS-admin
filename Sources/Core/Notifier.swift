@@ -55,8 +55,10 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
     case userTopups, returns, reviews, complaints, support, shopSupport, adReports
     // «Курьеры Yumurta»: заявки на проверке, проблемы с доставкой, жалобы по вызовам.
     case couriers, courierProblems, courierComplaints
+    // Бейджи разделов из inbox-counts: модерация ленты и чата города, запросы по ПДн (152-ФЗ).
+    case cityFeed, cityChat, pdRequests
     case cron
-    // Всё прочее, что сервер шлёт админу и чему нет своей строки (запрос по ПДн, остаток на удалённом кошельке и т.п.).
+    // Всё прочее, что сервер шлёт админу и чему нет своей строки (остаток на удалённом кошельке и т.п.).
     case other
 
     var id: String { rawValue }
@@ -80,6 +82,9 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .couriers: return "Заявки курьеров"
         case .courierProblems: return "Проблемы с доставкой курьеров"
         case .courierComplaints: return "Жалобы по доставкам курьеров"
+        case .cityFeed: return "Лента «Мой город» на проверке"
+        case .cityChat: return "Чат города на проверке"
+        case .pdRequests: return "Запросы по персональным данным"
         case .cron: return "Фоновые задачи не запускаются"
         case .other: return "Прочее"
         }
@@ -104,6 +109,9 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .couriers: return "Новая заявка курьера"
         case .courierProblems: return "Проблема с доставкой"
         case .courierComplaints: return "Жалоба по доставке курьера"
+        case .cityFeed: return "Новое в ленте города"
+        case .cityChat: return "Новое в чате города"
+        case .pdRequests: return "Новый запрос по персональным данным"
         case .cron: return "Крон не работает"
         case .other: return "Новое событие"
         }
@@ -121,6 +129,9 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case .shopSupport: return .shopSupport
         case .adReports: return .ads
         case .couriers, .courierProblems, .courierComplaints: return .couriers
+        case .cityFeed: return .cityFeed
+        case .cityChat: return .cityChat
+        case .pdRequests: return .pdRequests
         case .cron, .other: return .dashboard
         }
     }
@@ -149,6 +160,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
     var hiddenWithoutCount: Bool {
         switch self {
         case .couriers, .courierProblems, .courierComplaints, .other: return true
+        case .cityFeed, .cityChat, .pdRequests: return true
         default: return false
         }
     }
@@ -172,13 +184,16 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         // pool_courier / pool_problem / pool_complaint (core/CourierPool.php → notifyAdminsEvent).
         case .couriers, .courierProblems, .courierComplaints:
             return true
+        // pd_request / feed_report / chat_report — notifyAdminsEvent на сервере.
+        case .cityFeed, .cityChat, .pdRequests:
+            return true
         case .onlinePayments, .walletReconcile, .userTopups, .reviews, .cron, .other:
             return false
         }
     }
 
     /// Категория серверного push по его type (для переключателей в настройках).
-    /// Типы без своей строки (account_wallet, pd_request, other, новые) — «Прочее».
+    /// Типы без своей строки (account_wallet, other, новые) — «Прочее».
     static func forPushType(_ type: String) -> NotifyCategory {
         switch type {
         case "shop_registration": return .registrations
@@ -186,7 +201,9 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case "org_document": return .documents
         case "topup_request": return .shopTopups
         case "return_request": return .returns
-        case "complaint", "feed_report", "chat_report": return .complaints
+        case "complaint": return .complaints
+        case "feed_report": return .cityFeed
+        case "chat_report": return .cityChat
         case "support_ticket": return .support
         case "shop_support": return .shopSupport
         case "ad_report": return .adReports
@@ -194,6 +211,7 @@ enum NotifyCategory: String, CaseIterable, Identifiable {
         case "pool_courier": return .couriers
         case "pool_problem": return .courierProblems
         case "pool_complaint": return .courierComplaints
+        case "pd_request": return .pdRequests
         default: return .other
         }
     }
@@ -422,6 +440,10 @@ final class Notifier: ObservableObject {
             next[.returns] = ic["returns"].intValue
             next[.support] = ic["support_tickets"].intValue
             next[.adReports] = ic["ad_reports"].intValue
+            // Новые счётчики (city_feed, city_chat, pd_requests): старый сервер их не отдаёт — строки нет.
+            next[.cityFeed] = ic["city_feed"].int.map { max(0, $0) }
+            next[.cityChat] = ic["city_chat"].int.map { max(0, $0) }
+            next[.pdRequests] = ic["pd_requests"].int.map { max(0, $0) }
         } else {
             if let j = docs.json { next[.documents] = j.array.count } else { fail("Лицензии", docs) }
             if let j = rets.json { next[.returns] = Notifier.totalOf(j) } else { fail("Возвраты", rets) }

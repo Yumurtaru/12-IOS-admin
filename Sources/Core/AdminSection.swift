@@ -17,8 +17,8 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
     // «Розыгрыши» (как /admin/giveaways.php на сайте, ручки /api/admin/giveaways*, волна А104):
     // участники, проведение розыгрыша, история. Номера телефонов по умолчанию скрыты.
     case campaigns, giveaways, support
-    // Запросы граждан по персональным данным (152-ФЗ, push pd_request). Admin API у сервера пока нет —
-    // раздел объясняет, где обработать запрос (PdRequestsInfoView).
+    // Запросы граждан по персональным данным (152-ФЗ, push pd_request): ручки /api/admin/pd-requests*
+    // (список, карточка, взять, ответить, отказать, продлить, выгрузить) — PdRequestsRootView.
     case pdRequests = "pd-requests"
     // Переписка организаций с поддержкой площадки (как /admin/shop-support.php на сайте).
     // Ключ с дефисом — как у страницы сайта; в ссылке: yumurta-admin://section/shop-support/<shop_id>.
@@ -165,7 +165,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .giveaways: return AnyView(GiveawaysRootView(openId: openId, subtab: subtab))
         case .support: return AnyView(SupportRootView(openId: openId))
         // openId — номер запроса из push pd_request.
-        case .pdRequests: return AnyView(PdRequestsInfoView(openId: openId))
+        case .pdRequests: return AnyView(PdRequestsRootView(openId: openId))
         // openId — id организации (её чат открывается сразу), subtab "unread" — фильтр «Непрочитанные».
         case .shopSupport: return AnyView(ShopSupportRootView(openId: openId, subtab: subtab))
         // openId — user_id курьера (его карточка открывается сразу), subtab — вкладка раздела.

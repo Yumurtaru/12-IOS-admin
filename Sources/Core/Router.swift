@@ -74,8 +74,6 @@ final class AppRouter: ObservableObject {
         tab = .dashboard
         morePath = []
         openIds = [:]
-        // Текст push о запросе по ПДн прежнего сеанса следующему не показываем.
-        PdRequestsPushStore.clear()
     }
 
     /// id для корня вкладки (передаётся корню вкладки как openId).
@@ -120,8 +118,6 @@ final class AppRouter: ObservableObject {
             var sub = target.subtab
             // Жалоба на комментарий ленты: в payload comment_id (на пост — post_id) → вкладка «Жалобы», «Комментарии».
             if type == "feed_report" && userInfo["comment_id"] != nil { sub = "reports:comment" }
-            // Запрос по ПДн: раздела с API нет — экран-подсказка покажет текст самого push.
-            if type == "pd_request" { PdRequestsPushStore.remember(id: objectId, userInfo: userInfo) }
             open(section: target.section, id: objectId, subtab: sub)
             return
         }
@@ -164,7 +160,7 @@ final class AppRouter: ObservableObject {
         // Удалён аккаунт с остатком на кошельке (_v1/01_core.php accountWalletReport): id = user_id →
         // «Кошельки» → «Клиенты» и сразу кошелёк этого человека (запись обезличена, но остаётся).
         case "account_wallet": return (.wallets, "id", "clients")
-        // Запрос по персональным данным (routes/profile.php): admin API нет — экран-подсказка (PdRequestsInfoView).
+        // Запрос по персональным данным (routes/profile.php): раздел с /api/admin/pd-requests (PdRequestsRootView).
         case "pd_request": return (.pdRequests, "id", nil)
         default: return nil
         }
