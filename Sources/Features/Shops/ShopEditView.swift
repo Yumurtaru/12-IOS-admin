@@ -29,6 +29,8 @@ struct ShopEditView: View {
     @State private var posValue: String
     @State private var planId: String
     @State private var status: String
+    /// Причина смены статуса (status_reason) — необязательна; показывается при смене статуса.
+    @State private var statusReason = ""
     @State private var note: String
     @State private var name: String
     @State private var address: String
@@ -208,6 +210,9 @@ struct ShopEditView: View {
     private var statusSection: some View {
         Section {
             FormPicker("Статус", selection: $status, options: statusOptions)
+            if status != shop["status"].stringValue {
+                FormTextField("Причина", text: $statusReason, prompt: "необязательно")
+            }
         } header: {
             Text("Статус")
         } footer: {
@@ -407,6 +412,11 @@ struct ShopEditView: View {
             }
         }
         out["status"] = status
+        // status_reason — только при смене статуса и если причина указана (старый сервер поле игнорирует).
+        let reasonText = statusReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if status != shop["status"].stringValue && !reasonText.isEmpty {
+            out["status_reason"] = reasonText
+        }
         out["admin_note"] = note
         try addRequisites(&out)
         return out

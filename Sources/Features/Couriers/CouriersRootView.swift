@@ -204,6 +204,16 @@ struct CouriersRootView: View {
 
 /// Подписи и справочники раздела «Курьеры» (как core/CourierPool.php и admin-pool.js).
 enum CouriersFormat {
+    /// Статус самозанятости по ФНС (npd_status); незнакомый код — как есть.
+    static func npdStatus(_ code: String) -> String {
+        switch code {
+        case "active": return "Статус самозанятого подтверждён"
+        case "inactive": return "ФНС: не плательщик НПД"
+        case "unknown": return "ФНС не ответила — проверим позже"
+        default: return code
+        }
+    }
+
     /// Фильтр статуса: новые заявки — первыми; "" — все (сервер всё равно ставит заявки сверху).
     static let statusChips: [PickerOption] = [
         PickerOption(value: "pending", label: "Новые заявки"),

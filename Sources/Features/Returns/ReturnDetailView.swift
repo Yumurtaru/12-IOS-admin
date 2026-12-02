@@ -176,6 +176,18 @@ struct ReturnDetailView: View {
             } footer: {
                 Text("Покупатель получит уведомление о решении.")
             }
+        } else if ReturnsActions.canReopen(row) {
+            Section {
+                ActionButton("Пересмотреть", systemImage: "arrow.uturn.backward", style: .bordered,
+                             confirm: ReturnsActions.reopenConfirm(id: id),
+                             successMessage: "Заявка возвращена на рассмотрение", fullWidth: true) {
+                    try await act { try await ReturnsActions.reopen(id: id) }
+                }
+            } header: {
+                Text("Пересмотр")
+            } footer: {
+                Text("Заявка вернётся на рассмотрение, покупатель получит уведомление.")
+            }
         } else if ReturnsActions.canMarkPaid(row) {
             Section {
                 InfoBanner("Деньги покупателю возвращает магазин. Когда выплата сделана, отметьте её — заявка закроется.")

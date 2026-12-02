@@ -343,6 +343,13 @@ struct CourierContactsSection: View {
             phoneRow
             KVRow("Город", c["city"].string)
             KVRow("Самозанятый", Fmt.yesNo(c["self_employed"].bool))
+            // П-97: ИНН и проверка ФНС — только чтение; старый сервер полей не шлёт — строк нет.
+            if let inn = c["inn"].nonEmptyString {
+                KVRow("ИНН", inn, copyable: true)
+            }
+            if let npd = c["npd_status"].nonEmptyString {
+                KVRow("Самозанятость", CouriersFormat.npdStatus(npd))
+            }
             if account.isObject {
                 accountRow
                 KVRow("E-mail", account["email"].string, copyable: true)

@@ -32,6 +32,9 @@ struct SupportTicketView: View {
     @State private var draft = ""
     @State private var sending = false
     @State private var sendError: String?
+    /// Ключ повтора ответа: привязан к тексту; тот же текст после обрыва связи уходит с тем же ключом,
+    /// после успеха ключ сбрасывается.
+    @State private var replyKey: (text: String, key: String)?
     @State private var notice: String?
     @State private var showInfo = false
     /// Волна 84 (AD-2): низ ленты виден — новое сообщение пользователя прокручивает к нему; читающего историю не «выдёргивает».
@@ -201,6 +204,13 @@ struct SupportTicketView: View {
         .accessibilityLabel("Отправить")
     }
 
+    private func replyIdemKey(for text: String) -> String {
+        if let k = replyKey, k.text == text { return k.key }
+        let key = "support-reply-" + String(id) + "-" + UUID().uuidString
+        replyKey = (text: text, key: key)
+        return key
+    }
+
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !sending, text.unicodeScalars.count <= SupportTicketLive.maxReply else { return }
@@ -208,9 +218,13 @@ struct SupportTicketView: View {
         sendError = nil
         let tid = id
         let m = model
+        let key = replyIdemKey(for: text)
         Task { @MainActor in
             do {
-                let r = try await API.shared.post("/api/admin/support/tickets/\(tid)/reply", body: ["message": text])
+                let res = try await API.shared.postIdempotent("/api/admin/support/tickets/\(tid)/reply",
+                                                              body: ["message": text], key: key)
+                let r = res.data
+                replyKey = nil
                 Haptics.success()
                 // Текст, набранный во время отправки, не стираем.
                 if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }

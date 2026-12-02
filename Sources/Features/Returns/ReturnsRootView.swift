@@ -498,6 +498,21 @@ enum ReturnsActions {
         try await API.shared.post(path, body: ["note": note])
     }
 
+    /// Пересмотр отклонённого или закрытого возврата: POST /api/admin/returns/{id}/reopen.
+    static func reopen(id: Int) async throws {
+        try await API.shared.post("/api/admin/returns/" + String(id) + "/reopen")
+    }
+
+    static func canReopen(_ row: JSON) -> Bool {
+        let st = row["status"].string ?? ""
+        return st == "rejected"
+    }
+
+    static func reopenConfirm(id: Int) -> ConfirmAction {
+        ConfirmAction(title: "Пересмотреть возврат #" + String(id) + "?",
+                      message: "Заявка вернётся на рассмотрение.", confirmLabel: "Пересмотреть")
+    }
+
     /// «Выплачено» показывается, как на сайте: деньгами вручную и одобрен/возвращён.
     static func canMarkPaid(_ row: JSON) -> Bool {
         let st = row["status"].string ?? ""
