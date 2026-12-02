@@ -624,6 +624,22 @@ final class Notifier: ObservableObject {
         UserDefaults.standard.set(seen, forKey: seenKey)
     }
 
+    /// Идентификаторы push'ей, уже учтённых в absorbServerPush (показ при открытом приложении и тап — один и тот же push).
+    private var absorbedPushIds: Set<String> = []
+
+    /// Сервер прислал push о новом обращении (`support_ticket`), а «Поддержка» — категория с локальным баннером (рост счётчика
+    /// ловит и новые сообщения в старых обращениях). Чтобы тот же рост не объявился второй раз локальным баннером,
+    /// запомненный счётчик поднимается на 1. Нет запомненного значения — ничего не делаем.
+    func absorbServerPush(_ c: NotifyCategory, id: String) {
+        guard !absorbedPushIds.contains(id) else { return }
+        if absorbedPushIds.count > 50 { absorbedPushIds.removeAll() }
+        absorbedPushIds.insert(id)
+        var seen = (UserDefaults.standard.dictionary(forKey: seenKey) as? [String: Int]) ?? [:]
+        guard let p = seen[c.rawValue] else { return }
+        seen[c.rawValue] = p + 1
+        UserDefaults.standard.set(seen, forKey: seenKey)
+    }
+
     private func post(_ c: NotifyCategory, added: Int, total: Int) async {
         let content = UNMutableNotificationContent()
         content.title = c.notifyTitle

@@ -74,6 +74,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 completionHandler([])
                 return
             }
+            // Новое обращение: сервер уже сообщил — рост счётчика «Поддержки» второй раз локально не объявлять.
+            if type == "support_ticket" {
+                Notifier.shared.absorbServerPush(.support, id: notification.request.identifier)
+            }
             completionHandler([.banner, .list, .sound])
         }
     }
@@ -84,7 +88,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         Task { @MainActor in
             // Чужой push (другой получатель / после выхода) ничего не открывает.
-            if !AdminPush.isForeign(info) { AppRouter.shared.handleNotification(userInfo: info) }
+            if !AdminPush.isForeign(info) {
+                if (info["type"] as? String) == "support_ticket" {
+                    Notifier.shared.absorbServerPush(.support, id: response.notification.request.identifier)
+                }
+                AppRouter.shared.handleNotification(userInfo: info)
+            }
             completionHandler()
         }
     }

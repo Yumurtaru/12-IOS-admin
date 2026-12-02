@@ -9,7 +9,7 @@ struct MoreView: View {
         NavigationStack(path: $router.morePath) {
             List {
                 Section("Разделы") {
-                    ForEach(AdminSection.allCases) { s in
+                    ForEach(visibleSections) { s in
                         NavigationLink(value: MoreRoute.section(s, openId: nil)) {
                             MoreRow(section: s, waiting: waiting(in: s))
                         }
@@ -27,6 +27,12 @@ struct MoreView: View {
                 destination(route)
             }
         }
+    }
+
+    /// «Персональные данные» не показываем, пока сервер не отдал счётчик `pd_requests` в inbox-counts
+    /// (старый сервер без ручки — иначе строка вела бы на «Не найдено»). Остальные разделы — как раньше.
+    private var visibleSections: [AdminSection] {
+        AdminSection.allCases.filter { $0 != .pdRequests || notifier.counts[.pdRequests] != nil }
     }
 
     /// Сколько ждёт в разделе (по включённым категориям Notifier).
