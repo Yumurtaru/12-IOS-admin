@@ -109,11 +109,30 @@ enum AdminPush {
     @MainActor
     static func retryPendingUnbind() async {
         guard !Session.shared.isLoggedIn, let t = Keychain.get(.pendingUnbind) else { return }
-        do {
-            _ = try await API.shared.request("POST", "/api/v1/push/unregister", body: ["token": t], auth: false, timeout: 15)
-            finishUnbind(t)
-        } catch {
-            if let e = error as? APIError, e.status == 404 { finishUnbind(t) }
+        unbindInBackground(t)
+    }
+
+    /// Единственный идущий запрос отвязки: сервер гасит токен, не проверяя владельца, поэтому
+    /// регистрация токена нового входа (registerIfPossible) ждёт его окончания.
+    @MainActor
+    private static var pendingUnbindTask: Task<Void, Never>?
+
+    /// Отправить отвязку токена; одновременно идёт только один запрос.
+    @MainActor
+    static func unbindInBackground(_ t: String) {
+        guard pendingUnbindTask == nil else { return }
+        pendingUnbindTask = Task { @MainActor in
+            defer { pendingUnbindTask = nil }
+            do {
+                _ = try await API.shared.request("POST", "/api/v1/push/unregister", body: ["token": t], auth: false, timeout: 15)
+                finishUnbind(t)
+            } catch {
+                if let e = error as? APIError, e.status == 404 {
+                    finishUnbind(t)
+                } else if !Session.shared.isLoggedIn {
+                    markPendingUnbind()   // не дошло — повторим при старте/возврате в приложение
+                }
+            }
         }
     }
 
@@ -140,6 +159,9 @@ enum AdminPush {
     static func registerIfPossible() async {
         guard serverSupportsAdminPlatform else { return }
         guard Session.shared.isLoggedIn, let token = deviceToken else { return }
+        // Идущая отвязка прежнего входа должна закончиться раньше регистрации, иначе погасит и новый токен.
+        await pendingUnbindTask?.value
+        guard Session.shared.isLoggedIn else { return }
         var body: [String: Any?] = ["token": token, "platform": platform]
         // Новый id установки — только когда файлы телефона открыты (после первой разблокировки).
         let extra = InstallInfo.pushFields(canCreate: UIApplication.shared.isProtectedDataAvailable)

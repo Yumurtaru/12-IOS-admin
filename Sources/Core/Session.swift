@@ -103,11 +103,7 @@ final class Session: ObservableObject {
         // Сессия истекла — гасим push этого телефона (П-28.6: /push/unregister без входа),
         // иначе push об админских событиях шли бы на разлогиненный телефон. Не ждём ответа.
         if let token = AdminPush.deviceToken {
-            Task {
-                let done = (try? await API.shared.request("POST", "/api/v1/push/unregister",
-                                                          body: ["token": token], auth: false)) != nil
-                if !done { AdminPush.markPendingUnbind() }   // не дошло — досылаем при старте/возврате в приложение
-            }
+            AdminPush.unbindInBackground(token)   // не дошло — отложенная отвязка при старте/возврате в приложение
         }
         wipe(notice: "Сессия истекла. Войдите снова.")
     }
