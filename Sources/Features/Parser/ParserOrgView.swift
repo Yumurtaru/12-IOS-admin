@@ -267,7 +267,8 @@ struct ParserOrgView: View {
 
     /// Обрыв связи на долгом импорте ≠ провал: сервер доводит импорт до конца сам.
     private static func describe(_ error: Error) -> String {
-        if let e = error as? APIError, e == .offline {
+        // Круг Б (№14): таймаут POST теперь isUnconfirmed — текст про импорт тот же.
+        if let e = error as? APIError, e == .offline || e.isUnconfirmed {
             return "Ответ не дождались — связь прервалась или сервер долго работал. Импорт мог завершиться на сервере: через пару минут проверьте раздел «Магазины» и только потом повторяйте."
         }
         return APIError.describe(error)

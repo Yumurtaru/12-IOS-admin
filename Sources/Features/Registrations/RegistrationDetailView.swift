@@ -201,7 +201,8 @@ struct RegistrationDetailView: View {
     /// Сервер отвечает 400/409 «заявка уже рассмотрена» (auth_seller.php): карточка устарела —
     /// перечитываем, чтобы кнопки решения исчезли. Текст ошибки остаётся в листе.
     private func reloadIfStale(_ error: Error) {
-        guard let e = error as? APIError, e.status == 400 || e.status == 409 else { return }
+        // Круг Б (№14): и таймаут действия (isUnconfirmed) — решение могло записаться: перечитываем карточку и список.
+        guard let e = error as? APIError, e.status == 400 || e.status == 409 || e.isUnconfirmed else { return }
         Task { await find() }
         afterAction()
     }

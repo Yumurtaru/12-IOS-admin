@@ -75,6 +75,13 @@ enum APIError: Error, LocalizedError, Equatable {
         return rest.count == fields.count ? self : .validation(m, fields: rest)
     }
 
+    /// Круг Б (№14): не-GET запрос не дождался ответа (таймаут) — он мог дойти до сервера и выполниться, поэтому не
+    /// «Нет связи». Это `.badResponse` с этим текстом: статус 0, повтор/«исход неизвестен» — как у сетевых ошибок.
+    static let unconfirmedText = "Не удалось подтвердить — действие могло выполниться, обновите список."
+
+    /// true — таймаут не-GET запроса (см. unconfirmedText).
+    var isUnconfirmed: Bool { self == .badResponse(APIError.unconfirmedText) }
+
     /// HTTP-код (0 для сетевых ошибок).
     var status: Int {
         switch self {
@@ -265,7 +272,7 @@ final class API {
             return req
         }
         let urlSession = timeout == nil ? session : slowSession
-        return try await perform(auth: auth) {
+        return try await perform(auth: auth, method: method) {
             var req = try build()
             req.httpBody = bodyData
             return try await urlSession.data(for: req)
@@ -285,7 +292,7 @@ final class API {
         let boundary = "Boundary-" + UUID().uuidString
         let body = API.multipartBody(boundary: boundary, fileData: fileData, fileName: fileName,
                                      mime: mime, fileField: fileField, fields: fields)
-        let res = try await perform(auth: true) {
+        let res = try await perform(auth: true, method: "POST") {
             var req = try self.makeRequest("POST", path, query: query, auth: true,
                                            contentType: "multipart/form-data; boundary=" + boundary)
             req.timeoutInterval = 120
@@ -376,7 +383,8 @@ final class API {
     }
 
     /// Выполнить запрос, разобрать конверт, при 401 — обновить токен и повторить один раз.
-    private func perform(auth: Bool, _ send: () async throws -> (Data, URLResponse)) async throws -> APIResult {
+    /// `method` — HTTP-метод: таймаут не-GET запроса — «не удалось подтвердить», а не «нет связи» (mapTransport(_:method:)).
+    private func perform(auth: Bool, method: String, _ send: () async throws -> (Data, URLResponse)) async throws -> APIResult {
         var attempt = 0
         while true {
             attempt += 1
@@ -384,7 +392,7 @@ final class API {
             do {
                 pair = try await send()
             } catch {
-                throw API.mapTransport(error)
+                throw API.mapTransport(error, method: method)
             }
             let data = pair.0
             let response = pair.1
@@ -440,6 +448,8 @@ final class API {
             API.deleteCookie("refresh_token")
             return .refreshed
         } catch let e as APIError {
+            // Круг Б (№14): таймаут продления — сбой связи исходного запроса (часто GET), а не «действие могло выполниться».
+            if e.isUnconfirmed { return .failed(.offline) }
             switch e {
             case .offline, .cancelled: return .failed(e)
             // HTML хостинга/пустой ответ на продление — сбой связи, а не отказ: сессию не сбрасываем.
@@ -570,6 +580,16 @@ final class API {
         if error is CancellationError { return .cancelled }
         if let u = error as? URLError { return map(u) }
         return .badResponse(plainText(error))
+    }
+
+    /// Ошибка транспорта с учётом метода. Круг Б (№14): POST/PUT/PATCH/DELETE ушёл, а ответ не дождались (таймаут) —
+    /// действие могло выполниться («Одобрить», «Опубликовать»): текст APIError.unconfirmedText. GET и прочие ошибки
+    /// связи — как раньше («Нет связи с сервером…»).
+    static func mapTransport(_ error: Error, method: String) -> APIError {
+        if method.uppercased() != "GET", let u = error as? URLError, u.code == .timedOut {
+            return .badResponse(APIError.unconfirmedText)
+        }
+        return mapTransport(error)
     }
 
     /// Русский текст для системной ошибки (Decoding/NSError): `localizedDescription` на устройстве

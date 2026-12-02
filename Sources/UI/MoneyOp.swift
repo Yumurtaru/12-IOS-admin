@@ -138,6 +138,8 @@ enum MoneyOp {
         let head: String
         switch e {
         case .offline: head = "Ответ сервера не пришёл (нет связи или долгое ожидание)."
+        // Круг Б (№14): таймаут не-GET — текст как раньше у .offline (ниже и так сказано, что операция могла пройти).
+        case .badResponse(let m) where m == APIError.unconfirmedText: head = "Ответ сервера не пришёл (нет связи или долгое ожидание)."
         case .cancelled: head = "Запрос прервался."
         default: head = e.message
         }
