@@ -287,7 +287,7 @@ struct ProductsCategoryEditView: View {
             }
             .disabled(uploading)
             if let e = uploadError {
-                Text(e).font(.caption).foregroundColor(Brand.red)
+                Text(e).font(.caption).foregroundColor(Brand.redText)
             }
         } header: {
             Text("Картинка")

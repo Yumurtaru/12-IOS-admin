@@ -95,7 +95,7 @@ struct FormIntField: View {
             TextField(prompt, text: $text)
                 .keyboardType(.numberPad)
             if invalid {
-                Text("Введите целое число").font(.caption).foregroundColor(Brand.red)
+                Text("Введите целое число").font(.caption).foregroundColor(Brand.redText)
             }
         }
     }
@@ -131,7 +131,7 @@ struct FormDecimalField: View {
                 }
             }
             if invalid {
-                Text("Число с запятой, не больше двух знаков после неё").font(.caption).foregroundColor(Brand.red)
+                Text("Число с запятой, не больше двух знаков после неё").font(.caption).foregroundColor(Brand.redText)
             }
         }
     }

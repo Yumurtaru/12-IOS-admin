@@ -281,7 +281,7 @@ struct ShopCreateSheet: View {
         if let msg = fieldErrors[key] {
             Text(msg)
                 .font(.caption)
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
         }
     }
 

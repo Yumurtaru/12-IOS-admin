@@ -435,7 +435,7 @@ struct CityFeedModBanRow: View {
                 Spacer(minLength: 6)
                 Text(term)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             if let p = item["phone"].nonEmptyString {
                 Text(Fmt.phone(p))

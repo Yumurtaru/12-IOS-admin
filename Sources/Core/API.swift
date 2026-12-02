@@ -375,6 +375,7 @@ final class API {
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue(API.userAgent, forHTTPHeaderField: "User-Agent")
+        API.applyAppHeaders(&req)
         if let ct = contentType { req.setValue(ct, forHTTPHeaderField: "Content-Type") }
         if auth, let token = TokenStore.shared.accessToken {
             req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
@@ -499,6 +500,15 @@ final class API {
     static func clearCookies() {
         let storage = HTTPCookieStorage.shared
         for c in storage.cookies(for: baseURL) ?? [] { storage.deleteCookie(c) }
+    }
+
+    /// Заголовки версии приложения (X-App-Version, X-Client, X-Platform) для всех запросов к API.
+    static func applyAppHeaders(_ req: inout URLRequest) {
+        let v = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0"
+        let b = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? ""
+        req.setValue(b.isEmpty ? v : v + " (" + b + ")", forHTTPHeaderField: "X-App-Version")
+        req.setValue("admin", forHTTPHeaderField: "X-Client")
+        req.setValue("ios", forHTTPHeaderField: "X-Platform")
     }
 
     private static let userAgent: String = {

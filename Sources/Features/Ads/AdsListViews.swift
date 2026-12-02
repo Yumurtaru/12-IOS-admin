@@ -65,7 +65,7 @@ struct AdsRow: View {
                 if let r = ad["block_reason"].nonEmptyString {
                     Text(r)
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                         .lineLimit(2)
                 }
             }

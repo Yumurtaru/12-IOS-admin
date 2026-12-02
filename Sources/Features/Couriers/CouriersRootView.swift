@@ -496,7 +496,7 @@ struct CourierRow: View {
                 if courier["online"].boolValue {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 7))
-                        .foregroundColor(Brand.green)
+                        .foregroundColor(Brand.greenText)
                 }
                 Spacer(minLength: 6)
                 StatusBadge(status: courier["status"].string, label: CouriersFormat.statusLabel(of: courier))

@@ -318,7 +318,7 @@ struct OrdersFilterSheet: View {
                     Text("Магазин")
                 } footer: {
                     if shopInvalid {
-                        Text("ID магазина — целое число больше нуля.").foregroundColor(Brand.red)
+                        Text("ID магазина — целое число больше нуля.").foregroundColor(Brand.redText)
                     } else {
                         Text("ID виден в карточке магазина.")
                     }
@@ -330,7 +330,7 @@ struct OrdersFilterSheet: View {
                     Text("Сумма заказа")
                 } footer: {
                     if amountsInvalid {
-                        Text("Сумма — число, не больше двух знаков после запятой.").foregroundColor(Brand.red)
+                        Text("Сумма — число, не больше двух знаков после запятой.").foregroundColor(Brand.redText)
                     }
                 }
                 Section {

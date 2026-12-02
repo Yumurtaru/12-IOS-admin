@@ -42,7 +42,7 @@ struct BannersCreateSheet: View {
                     if !trimmedLink.isEmpty && !BannersText.isValidLink(trimmedLink) {
                         Text("Ссылка должна начинаться с / или https:// и быть без пробелов и кавычек — иначе сервер её не сохранит.")
                             .font(.caption)
-                            .foregroundColor(Brand.red)
+                            .foregroundColor(Brand.redText)
                     }
                 }
                 Section {
@@ -133,7 +133,7 @@ struct BannersCreateSheet: View {
             if !trimmedPath.isEmpty && !BannersText.isValidImagePath(trimmedPath) {
                 Text("Путь вида banners/2026/10/x.webp (webp, jpg или png) — иначе сервер его не сохранит.")
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         } header: {
             Text("Изображение")

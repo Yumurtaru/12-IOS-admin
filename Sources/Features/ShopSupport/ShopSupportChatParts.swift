@@ -250,7 +250,7 @@ struct ShopSupportAttachmentChip: View {
         } else {
             Image(systemName: "doc.richtext")
                 .font(.title2)
-                .foregroundColor(Brand.blue)
+                .foregroundColor(Brand.blueText)
                 .frame(width: 40, height: 40)
         }
     }

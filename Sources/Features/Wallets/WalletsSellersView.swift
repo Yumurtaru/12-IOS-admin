@@ -288,7 +288,7 @@ struct WalletsReconcileBad: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Расхождений: " + String(rec["bad"].intValue), systemImage: "exclamationmark.octagon.fill")
                 .font(.headline)
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
             Text("Проверено " + Fmt.date(rec["at"]) + ". Баланс не сходится с журналом движений — деньги считаются по журналу, разбирать нужно руками.")
                 .font(.footnote)
             if let list = rec["list"].nonEmptyString {
@@ -354,7 +354,7 @@ struct WalletsPendingRow: View {
                 } else {
                     Text("Сумма не распознана — подтвердите на сайте")
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                 }
                 Button(role: .destructive) {
                     onReject()
@@ -489,7 +489,7 @@ struct WalletsStuckRow: View {
                 .disabled(checkingBeforeReject)
             }
             if let e = checkError {
-                Text(e).font(.footnote).foregroundColor(Brand.red)
+                Text(e).font(.footnote).foregroundColor(Brand.redText)
             }
             if let c = check {
                 checkResult(c)
@@ -608,12 +608,12 @@ struct WalletsStuckRow: View {
             if refunded > 0 {
                 Text("Возвращено " + WalletsStuckRow.amount(c["refunded"], currency: currency))
                     .font(.footnote)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             if !c["matches"].boolValue {
                 Text("Не совпадает с заявкой: в заявке " + Fmt.money(c["requested"]))
                     .font(.footnote)
-                    .foregroundColor(Brand.amber)
+                    .foregroundColor(Brand.amberText)
             }
             if ok {
                 creditButton(paid: net, requested: c["requested"].decimal, partial: refunded > 0)

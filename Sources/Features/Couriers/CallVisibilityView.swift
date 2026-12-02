@@ -468,7 +468,7 @@ struct CallVisibilityCourierRow: View {
                 if online {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 7))
-                        .foregroundColor(Brand.green)
+                        .foregroundColor(Brand.greenText)
                         .accessibilityHidden(true)
                 }
                 Spacer(minLength: 6)

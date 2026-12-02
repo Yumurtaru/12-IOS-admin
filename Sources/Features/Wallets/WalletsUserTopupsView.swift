@@ -170,7 +170,7 @@ struct WalletsUserTopupRow: View {
                     .textSelection(.enabled)
             }
             if let note = item["error_note"].nonEmptyString {
-                Text(note).font(.caption).foregroundColor(Brand.red)
+                Text(note).font(.caption).foregroundColor(Brand.redText)
             }
             buttons
         }

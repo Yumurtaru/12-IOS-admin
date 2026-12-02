@@ -261,7 +261,7 @@ struct DocumentsRejectSheet: View {
                         .lineLimit(2...5)
                 } footer: {
                     if note.count > 190 {
-                        Text("Сервер сохранит первые 190 символов").foregroundColor(Brand.amber)
+                        Text("Сервер сохранит первые 190 символов").foregroundColor(Brand.amberText)
                     }
                 }
                 if let e = error {

@@ -320,7 +320,7 @@ struct AppsClientsFooter: View {
                 } label: {
                     Label(err + " Нажмите, чтобы повторить.", systemImage: "arrow.clockwise")
                         .font(.footnote)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                 }
             } else if model.hasMore {
                 Button("Показать ещё") { model.loadMore() }

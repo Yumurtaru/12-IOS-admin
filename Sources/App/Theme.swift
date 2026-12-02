@@ -30,7 +30,7 @@ enum Brand {
     /// Основной текст.
     static let text   = dyn(0x1C1C1E, 0xEDEDED)
     /// Второстепенный текст.
-    static let muted  = dyn(0x8E8E93, 0x8E8E93)
+    static let muted  = dyn(0x6E6E73, 0x8E8E93)
     /// Рамки и разделители.
     static let border = dyn(0xE5E5EA, 0x2A2A2E)
     /// Фон чипов фильтров.
@@ -41,4 +41,15 @@ enum Brand {
     static let red    = Color(red: 1.0, green: 0.231, blue: 0.188)
     /// Нейтральный синий — информационные статусы.
     static let blue   = Color(red: 0.0, green: 0.48, blue: 1.0)
+
+    // Текстовые варианты статусных цветов (доступность, контраст >= 4,5:1 в светлой теме).
+    // Заливки и подложки остаются фирменными; в тёмной теме цвет прежний.
+    /// Янтарный для текста: тёмно-коричневый в светлой теме.
+    static let amberText = dyn(0x92400E, 0xFFB800)
+    /// Зелёный для текста.
+    static let greenText = dyn(0x166534, 0x33C773)
+    /// Красный для текста.
+    static let redText   = dyn(0xB91C1C, 0xFF3B30)
+    /// Синий для текста.
+    static let blueText  = dyn(0x0062CC, 0x007AFF)
 }

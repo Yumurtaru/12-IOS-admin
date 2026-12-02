@@ -194,7 +194,7 @@ struct CityModMissedBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
-                .foregroundColor(Brand.blue)
+                .foregroundColor(Brand.blueText)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.footnote)

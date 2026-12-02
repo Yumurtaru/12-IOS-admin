@@ -84,7 +84,7 @@ struct ReviewsDetailView: View {
             HStack {
                 Text(ReviewsFormat.stars(review["rating_overall"].intValue))
                     .font(.title3)
-                    .foregroundColor(Brand.amber)
+                    .foregroundColor(Brand.amberText)
                 Spacer()
                 StatusBadge(status: status, label: ReviewsFormat.statusLabel(status))
             }
@@ -258,7 +258,7 @@ struct ReviewsReplyRow: View {
         return HStack(alignment: .top, spacing: 6) {
             Rectangle().fill(Brand.border).frame(width: 3)
             VStack(alignment: .leading, spacing: 2) {
-                Text(stars).font(.caption).foregroundColor(Brand.amber)
+                Text(stars).font(.caption).foregroundColor(Brand.amberText)
                 Text(text)
                     .font(.caption)
                     .foregroundColor(Brand.muted)

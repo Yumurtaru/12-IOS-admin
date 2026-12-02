@@ -301,7 +301,7 @@ struct CityChatModRow: View {
                 if item["author"]["muted_until"].nonEmptyString != nil {
                     Text("в муте")
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                 }
             }
             Text(placeLine)
@@ -364,7 +364,7 @@ struct CityChatModMuteRow: View {
                 Spacer(minLength: 6)
                 Text(term)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             if let r = item["reason"].nonEmptyString {
                 Text(r)

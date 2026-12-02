@@ -272,7 +272,7 @@ struct TemplatesEditorView: View {
         } footer: {
             if channels.isEmpty {
                 Text("Ни один канал не выбран — уведомление не уйдёт ни по одному каналу.")
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }

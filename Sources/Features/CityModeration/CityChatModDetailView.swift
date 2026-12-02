@@ -79,7 +79,7 @@ struct CityChatModDetailView: View {
             if let r = item["reason"].nonEmptyString {
                 Text("Причина: " + r)
                     .font(.subheadline)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }
@@ -156,7 +156,7 @@ struct CityChatModDetailView: View {
             if let m = mutedUntil {
                 Text("В муте " + CityModFormat.untilText(m))
                     .font(.subheadline)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             if canMute {
                 Menu {

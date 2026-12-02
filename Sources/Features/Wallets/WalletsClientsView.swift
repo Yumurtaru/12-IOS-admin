@@ -391,7 +391,7 @@ struct WalletsCorrectSheet: View {
                 .disabled(op.locked)
                 if let p = problem, !op.unknown, !amountText.isEmpty || !reason.isEmpty {
                     Section {
-                        Text(p).font(.footnote).foregroundColor(Brand.red)
+                        Text(p).font(.footnote).foregroundColor(Brand.redText)
                     }
                 }
                 if let e = error {

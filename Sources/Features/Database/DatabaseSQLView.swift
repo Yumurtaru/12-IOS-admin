@@ -262,7 +262,7 @@ struct DatabaseSQLResultCard: View {
         if !st["ok"].boolValue {
             Text(st["error"].nonEmptyString ?? "Ошибка")
                 .font(.footnote)
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
                 .textSelection(.enabled)
         } else if st["kind"].string == "write" {
             Text("Затронуто строк: " + Fmt.number(st["affected"]))

@@ -80,7 +80,7 @@ struct DatabaseIOTab: View {
             }
             if !selected.isEmpty {
                 Button("Снять отметки") { selected = [] }
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             TextField("Найти таблицу", text: $filter)
                 .textInputAutocapitalization(.never)
@@ -155,7 +155,7 @@ struct DatabaseIOTab: View {
             if let e = pickError {
                 Text(e)
                     .font(.footnote)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         } header: {
             Text("Импорт")

@@ -324,13 +324,13 @@ struct SettingsPendingBar: View {
     var body: some View {
         HStack {
             Image(systemName: "pencil.circle.fill")
-                .foregroundColor(Brand.amber)
+                .foregroundColor(Brand.amberText)
             Text("Не сохранено: " + Fmt.plural(count, "изменение", "изменения", "изменений"))
                 .font(.subheadline)
             Spacer()
             Button("Отменить", action: onReset)
                 .buttonStyle(.borderless)
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
             Button("Сохранить", action: onReview)
                 .buttonStyle(.borderless)
                 .font(.subheadline.weight(.semibold))
@@ -363,7 +363,7 @@ struct SettingsValueRow: View {
             if let e = error {
                 Text(e)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
         .padding(.vertical, 2)
@@ -468,7 +468,7 @@ struct SettingsSecretRow: View {
                 HStack {
                     Text("Будет стёрт при сохранении")
                         .font(.footnote)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                     Spacer()
                     Button("Не стирать") { cleared = false }
                         .buttonStyle(.borderless)
@@ -492,7 +492,7 @@ struct SettingsSecretRow: View {
             if let e = error {
                 Text(e)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
         .padding(.vertical, 2)
@@ -623,7 +623,7 @@ struct SettingsReviewSheet: View {
             if let t = needText {
                 Text(t)
                     .font(.footnote)
-                    .foregroundColor(Brand.amber)
+                    .foregroundColor(Brand.amberText)
             }
             if useCode {
                 TextField("000000", text: $secret)
@@ -666,7 +666,7 @@ struct SettingsSavedView: View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 48))
-                .foregroundColor(Brand.green)
+                .foregroundColor(Brand.greenText)
             Text(text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)

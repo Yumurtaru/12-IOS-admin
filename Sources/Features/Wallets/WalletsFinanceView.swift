@@ -64,7 +64,7 @@ struct WalletsFinanceView: View {
             FormDateField("С", date: $from)
             FormDateField("По", date: $to)
             if !periodValid {
-                Text("Дата «С» позже даты «По»").font(.footnote).foregroundColor(Brand.red)
+                Text("Дата «С» позже даты «По»").font(.footnote).foregroundColor(Brand.redText)
             }
         } header: {
             HStack {

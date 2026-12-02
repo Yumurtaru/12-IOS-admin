@@ -341,7 +341,7 @@ struct PayoutsCreateSheet: View {
                 .disabled(op.locked)
                 if let p = problem, !op.unknown, shopId != nil || !amountText.isEmpty {
                     Section {
-                        Text(p).font(.footnote).foregroundColor(Brand.red)
+                        Text(p).font(.footnote).foregroundColor(Brand.redText)
                     }
                 }
                 if let e = error {
@@ -426,7 +426,7 @@ struct PayoutsCreateSheet: View {
             HStack { ProgressView(); Text("Загружаю магазины…").foregroundColor(Brand.muted) }
         case .failed(let msg):
             VStack(alignment: .leading, spacing: 6) {
-                Text(msg).font(.footnote).foregroundColor(Brand.red)
+                Text(msg).font(.footnote).foregroundColor(Brand.redText)
                 Button("Повторить") { Task { await loadShops() } }
             }
         case .empty:

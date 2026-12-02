@@ -277,7 +277,7 @@ struct CourierHeaderSection: View {
             if c["online"].boolValue {
                 Label("На линии", systemImage: "dot.radiowaves.left.and.right")
                     .font(.subheadline)
-                    .foregroundColor(Brand.green)
+                    .foregroundColor(Brand.greenText)
             }
             KVRow("Заявка подана", Fmt.date(c["submitted_at"]))
             if c["reviewed_at"].nonEmptyString != nil {
@@ -350,7 +350,7 @@ struct CourierContactsSection: View {
                 if account["status"].stringValue == "blocked" {
                     Text("Аккаунт пользователя на сайте заблокирован")
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                 }
             }
         }
@@ -449,7 +449,7 @@ struct CourierWorkSection: View {
                     .foregroundColor(Brand.muted)
                 Spacer(minLength: 8)
                 Text("не подтверждал")
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             .font(.subheadline)
         }
@@ -933,7 +933,7 @@ struct CourierReasonSheet: View {
             Text(allowEmpty ? "Комментарий (необязательно)" : "Причина — её увидит курьер")
         } footer: {
             if trimmed.count > CourierReasonSheet.maxLength {
-                Text("Сервер сохранит первые 255 символов").foregroundColor(Brand.amber)
+                Text("Сервер сохранит первые 255 символов").foregroundColor(Brand.amberText)
             }
         }
     }

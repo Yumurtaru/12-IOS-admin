@@ -144,7 +144,7 @@ struct ShopOwnerPasswordSheet: View {
             if let pe = passwordError {
                 Text(pe)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         } header: {
             Text("Новый пароль")

@@ -171,7 +171,7 @@ private struct BannersRow: View {
                 if let link = banner["link"].nonEmptyString {
                     Text(link)
                         .font(.caption)
-                        .foregroundColor(Brand.blue)
+                        .foregroundColor(Brand.blueText)
                         .lineLimit(1)
                 }
             }

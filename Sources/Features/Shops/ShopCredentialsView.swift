@@ -199,7 +199,7 @@ struct ShopCredentialsSections: View {
                     .padding(.vertical, 6)
                 Text("Пароль показывается один раз — скопируйте его сейчас. Потом — только «Выдать новый пароль».")
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             } else {
                 KVRow("Пароль", creds.passwordHidden ? "скрыт (повтор запроса)" : "прежний")
                 InfoBanner(noPasswordHint, systemImage: "key", color: Brand.amber)

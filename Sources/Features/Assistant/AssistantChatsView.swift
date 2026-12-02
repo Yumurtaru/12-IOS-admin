@@ -61,12 +61,12 @@ struct AssistantChatRow: View {
                 if chat["likes"].intValue > 0 {
                     Label(String(chat["likes"].intValue), systemImage: "hand.thumbsup")
                         .font(.caption)
-                        .foregroundColor(Brand.green)
+                        .foregroundColor(Brand.greenText)
                 }
                 if chat["dislikes"].intValue > 0 {
                     Label(String(chat["dislikes"].intValue), systemImage: "hand.thumbsdown")
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                 }
                 Spacer()
                 if chat["status"].string == "handed" {

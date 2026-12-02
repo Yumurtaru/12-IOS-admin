@@ -91,6 +91,7 @@ struct CopiedToastHost: View {
         token += 1
         let mine = token
         withAnimation { message = text }
+        UIAccessibility.post(notification: .announcement, argument: text)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             if token == mine { withAnimation { message = nil } }
         }
@@ -166,13 +167,22 @@ struct StatusBadge: View {
         }
     }
 
+    /// Цвет текста бейджа: для фирменных статусных цветов — тёмный вариант в светлой теме.
+    static func textColor(for color: Color) -> Color {
+        if color == Brand.amber { return Brand.amberText }
+        if color == Brand.green { return Brand.greenText }
+        if color == Brand.red { return Brand.redText }
+        if color == Brand.blue { return Brand.blueText }
+        return color
+    }
+
     var body: some View {
         Text(text)
             .font(.caption.weight(.semibold))
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundColor(color)
+            .foregroundColor(StatusBadge.textColor(for: color))
             .background(color.opacity(0.15))
             .clipShape(Capsule())
     }
@@ -257,7 +267,7 @@ struct ErrorBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
             Text(message)
                 .font(.footnote)
                 .foregroundColor(Brand.text)
@@ -281,6 +291,8 @@ struct ErrorBanner: View {
         .padding(10)
         .background(Brand.red.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .onAppear { UIAccessibility.post(notification: .announcement, argument: message) }
     }
 }
 

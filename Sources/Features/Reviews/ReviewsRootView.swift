@@ -405,7 +405,7 @@ struct ReviewsRow: View {
             }
             HStack(spacing: 6) {
                 Text(ReviewsFormat.stars(review["rating_overall"].intValue))
-                    .foregroundColor(Brand.amber)
+                    .foregroundColor(Brand.amberText)
                 Text(review["author"].nonEmptyString ?? "—")
                     .font(.caption)
                     .foregroundColor(Brand.muted)

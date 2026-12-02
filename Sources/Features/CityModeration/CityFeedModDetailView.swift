@@ -85,7 +85,7 @@ struct CityFeedModDetailView: View {
             if item["needs_manual"].boolValue {
                 Text("ИИ просит ручной проверки.")
                     .font(.subheadline)
-                    .foregroundColor(Brand.amber)
+                    .foregroundColor(Brand.amberText)
             }
             if let r = item["ai_reason"].nonEmptyString {
                 Text("Подсказка ИИ: " + r)
@@ -95,7 +95,7 @@ struct CityFeedModDetailView: View {
             if let r = item["reject_reason"].nonEmptyString {
                 Text("Причина отказа: " + r)
                     .font(.subheadline)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }
@@ -217,7 +217,7 @@ struct CityFeedModDetailView: View {
             if let b = item["author_ban"].nonEmptyString {
                 Text(b)
                     .font(.subheadline)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
             if authorId > 0 {
                 Menu {

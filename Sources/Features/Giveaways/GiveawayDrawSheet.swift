@@ -280,7 +280,7 @@ struct GiveawayDrawSheet: View {
         }
         .font(.subheadline)
         if let e = countError {
-            Text(e).font(.caption).foregroundColor(Brand.red)
+            Text(e).font(.caption).foregroundColor(Brand.redText)
         }
         if !cityValue.isEmpty && noCity > 0 {
             Text("У " + Fmt.plural(noCity, "покупателя", "покупателей", "покупателей")
@@ -293,7 +293,7 @@ struct GiveawayDrawSheet: View {
     @ViewBuilder
     private func fieldError(_ key: String) -> some View {
         if let msg = fieldErrors[key] {
-            Text(msg).font(.caption).foregroundColor(Brand.red)
+            Text(msg).font(.caption).foregroundColor(Brand.redText)
         }
     }
 

@@ -172,7 +172,7 @@ struct ShopEditView: View {
         } footer: {
             if payer == "shop" {
                 Text("Сервисный сбор будет списываться с баланса кошелька магазина. Убедитесь, что баланс достаточен.")
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }

@@ -180,7 +180,7 @@ struct AssistantRootView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Связь есть")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Brand.green)
+                    .foregroundColor(Brand.greenText)
                 Text(AssistantFmt.joined(["за " + secs, modelText, tokens]))
                     .font(.footnote)
                     .foregroundColor(Brand.muted)
@@ -192,7 +192,7 @@ struct AssistantRootView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Ошибка: " + t["error"].stringValue)
                     .font(.subheadline)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
                     .textSelection(.enabled)
                 Text(AssistantFmt.joined([secs, t["model"].stringValue]))
                     .font(.footnote)

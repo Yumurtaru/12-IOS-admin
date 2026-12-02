@@ -96,7 +96,7 @@ struct LockView: View {
                 if let e = lock.lastError {
                     Text(e)
                         .font(.footnote)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
                 }

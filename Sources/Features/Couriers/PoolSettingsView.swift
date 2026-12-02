@@ -339,7 +339,7 @@ struct PoolSettingRow: View {
             if let e = model.fieldErrors[field.key] {
                 Text(e)
                     .font(.caption)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }

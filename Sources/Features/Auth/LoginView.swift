@@ -240,6 +240,7 @@ struct TOTPStepView: View {
                 Button {
                     ShopCredentials.copySecret(setupSecret ?? "")
                     copied = true
+                    UIAccessibility.post(notification: .announcement, argument: "Скопировано")
                     Haptics.tap()
                 } label: {
                     Label(copied ? "Скопировано" : "Скопировать ключ", systemImage: "doc.on.doc")

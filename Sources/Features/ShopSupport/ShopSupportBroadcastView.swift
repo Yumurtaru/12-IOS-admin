@@ -116,7 +116,7 @@ struct ShopSupportBroadcastView: View {
             if let e = error {
                 Text(e)
                     .font(.footnote)
-                    .foregroundColor(Brand.red)
+                    .foregroundColor(Brand.redText)
             }
         }
     }

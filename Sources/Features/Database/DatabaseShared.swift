@@ -71,6 +71,7 @@ enum DatabaseLongCall {
             req.timeoutInterval = timeout
             req.setValue("application/json", forHTTPHeaderField: "Accept")
             req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+            API.applyAppHeaders(&req)
             req.setValue(contentType, forHTTPHeaderField: "Content-Type")
             if let token = TokenStore.shared.accessToken {
                 req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
@@ -515,7 +516,7 @@ struct DatabaseOutcomeView: View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 48))
-                .foregroundColor(Brand.green)
+                .foregroundColor(Brand.greenText)
             Text(outcome.text)
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)

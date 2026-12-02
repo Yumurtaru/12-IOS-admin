@@ -171,7 +171,7 @@ struct GiveawayWinnerActionsRow: View {
             .buttonStyle(.borderless)
             .disabled(notifyBusy)
             if let n = notice {
-                Text(n).font(.caption).foregroundColor(Brand.green)
+                Text(n).font(.caption).foregroundColor(Brand.greenText)
             }
             if let e = error {
                 ErrorBanner(message: e, dismiss: { error = nil })

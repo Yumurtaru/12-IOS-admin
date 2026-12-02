@@ -292,7 +292,7 @@ struct AuditPeriodSheet: View {
                     }
                 } footer: {
                     if invalid {
-                        Text("Начало периода позже конца.").foregroundColor(Brand.red)
+                        Text("Начало периода позже конца.").foregroundColor(Brand.redText)
                     } else {
                         Text("Даты по московскому времени, включительно.")
                     }

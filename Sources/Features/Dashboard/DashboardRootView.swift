@@ -84,7 +84,7 @@ struct DashboardCronBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Фоновые задачи не выполняются — " + when, systemImage: "exclamationmark.octagon.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(Brand.red)
+                .foregroundColor(Brand.redText)
             Text("Пока крон не работает: не списываются комиссии и сервисные сборы, не продлеваются подписки, не снимаются истёкшие объявления, не освобождаются даты отменённых броней. Проверьте задание в панели хостинга: оно должно запускать php /путь/cron/runner.php раз в минуту (обращение по адресу сайта не подходит — скрипт работает только из командной строки).")
                 .font(.footnote)
                 .foregroundColor(Brand.text)
@@ -161,7 +161,7 @@ struct DashboardQueuesCard: View {
             if waiting.isEmpty {
                 Label("Всё разобрано", systemImage: "checkmark.seal")
                     .font(.subheadline)
-                    .foregroundColor(Brand.green)
+                    .foregroundColor(Brand.greenText)
             } else {
                 ForEach(waiting) { q in
                     DashboardQueueRow(queue: q)

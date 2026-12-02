@@ -220,7 +220,7 @@ struct ProductsRow: View {
                 if let r = product["hide_reason"].nonEmptyString {
                     Text("Причина: " + r)
                         .font(.caption)
-                        .foregroundColor(Brand.red)
+                        .foregroundColor(Brand.redText)
                         .lineLimit(2)
                 }
             }
