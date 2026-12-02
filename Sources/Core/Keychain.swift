@@ -71,8 +71,27 @@ final class TokenStore {
     private var access: String?
     private var refresh: String?
     private var loaded = false
+    /// Эпоха сессии: растёт при каждом выходе (clear). Продление токена, начатое в прежней эпохе,
+    /// ничего не записывает — иначе после «Выйти» оно вернуло бы access-токен в Keychain.
+    private var _epoch = 0
 
     private init() {}
+
+    var epoch: Int {
+        lock.lock(); defer { lock.unlock() }
+        return _epoch
+    }
+
+    /// Записать токен, только если эпоха не сменилась с начала продления. false — был выход, ничего не записано.
+    @discardableResult
+    func save(access newAccess: String, ifEpoch e: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard e == _epoch else { return false }
+        loaded = true
+        access = newAccess
+        Keychain.set(newAccess, for: .accessToken)
+        return true
+    }
 
     private func loadIfNeeded() {
         if loaded { return }
@@ -118,6 +137,7 @@ final class TokenStore {
     func clear() {
         lock.lock(); defer { lock.unlock() }
         loaded = true
+        _epoch += 1
         access = nil
         refresh = nil
         Keychain.clearAll()

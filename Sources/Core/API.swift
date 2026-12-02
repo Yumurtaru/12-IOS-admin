@@ -440,10 +440,12 @@ final class API {
     /// Сам вызов POST /api/v1/auth/refresh {refresh_token} → data.token.
     fileprivate func performRefresh() async -> RefreshOutcome {
         guard let rt = TokenStore.shared.refreshToken, !rt.isEmpty else { return .rejected }
+        let epoch = TokenStore.shared.epoch
         do {
             let res = try await request("POST", "/api/v1/auth/refresh", body: ["refresh_token": rt], auth: false)
             guard let token = res.data["token"].nonEmptyString else { return .rejected }
-            TokenStore.shared.save(access: token, refresh: nil)
+            // Пока шло продление, нажали «Выйти» (или сессия сброшена): токены не пишем, cookie не ставим.
+            guard TokenStore.shared.save(access: token, ifEpoch: epoch) else { return .failed(.cancelled) }
             API.syncAccessCookie(token)
             API.deleteCookie("refresh_token")
             return .refreshed
