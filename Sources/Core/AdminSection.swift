@@ -34,7 +34,8 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
     case emailHealth = "email-health"
     case assistant = "assistant"
     case stationCrashes = "station-crashes"
-    case reports, audit, staff, settings, database, parser
+    // «Посещения» (счётчик П-106): по площадке и по заведению, ручки /api/v1/admin/visits*.
+    case reports, visits, audit, staff, settings, database, parser
 
     var id: String { rawValue }
 
@@ -72,6 +73,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .assistant: return "Помощник (ИИ)"
         case .stationCrashes: return "Сбои касс"
         case .reports: return "Отчёты"
+        case .visits: return "Посещения"
         case .audit: return "Журнал"
         case .staff: return "Администраторы"
         case .settings: return "Настройки"
@@ -114,6 +116,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .assistant: return "sparkles"
         case .stationCrashes: return "exclamationmark.octagon"
         case .reports: return "chart.pie"
+        case .visits: return "chart.bar.xaxis"
         case .audit: return "clock.arrow.circlepath"
         case .staff: return "checkmark.shield"
         case .settings: return "gearshape"
@@ -175,6 +178,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .assistant: return AnyView(AssistantRootView(openId: openId))
         case .stationCrashes: return AnyView(StationCrashesRootView(openId: openId))
         case .reports: return AnyView(ReportsRootView(openId: openId))
+        case .visits: return AnyView(VisitsRootView(openId: openId))
         case .audit: return AnyView(AuditRootView(openId: openId))
         case .staff: return AnyView(StaffRootView(openId: openId))
         case .settings: return AnyView(SettingsRootView(openId: openId))
