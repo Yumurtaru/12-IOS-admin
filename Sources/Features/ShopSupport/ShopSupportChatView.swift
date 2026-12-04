@@ -44,7 +44,7 @@ struct ShopSupportChatView: View {
             onScreen = false
             updateVisible(screen: false)
         }
-        .onChange(of: scenePhase) { _ in updateVisible(screen: onScreen) }
+        .onChange(of: scenePhase) { phase in updateVisible(screen: onScreen, phase: phase) }
         .onReceive(NotificationCenter.default.publisher(for: ShopSupportLive.poke)) { _ in
             Task { await model.poll() }
         }
@@ -66,8 +66,9 @@ struct ShopSupportChatView: View {
     }
 
     /// Опрос — только когда чат на экране и приложение активно.
-    private func updateVisible(screen: Bool) {
-        model.setVisible(screen && scenePhase == .active)
+    private func updateVisible(screen: Bool, phase: ScenePhase? = nil) {
+        // В onChange(of: scenePhase) свойство ещё старое — берём новое значение из аргумента.
+        model.setVisible(screen && (phase ?? scenePhase) == .active)
     }
 
     private var actionErrorShown: Binding<Bool> {

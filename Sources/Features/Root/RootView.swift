@@ -21,10 +21,12 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: lock.isLocked)
         .animation(.easeInOut(duration: 0.2), value: session.isLoggedIn)
-        .onAppear(perform: syncSecurityOverlay)
+        .onAppear { syncSecurityOverlay() }
         .onChange(of: lock.isLocked) { _ in syncSecurityOverlay() }
         .onChange(of: session.isLoggedIn) { _ in syncSecurityOverlay() }
-        .onChange(of: scenePhase) { _ in syncSecurityOverlay() }
+        // Новое значение берём из аргумента: внутри onChange(of:perform:) свойство scenePhase ещё СТАРОЕ —
+        // из-за этого заслонка показывалась на активном приложении и пропадала в переключателе.
+        .onChange(of: scenePhase) { phase in syncSecurityOverlay(phase: phase) }
         // id — блок отрабатывает заново после входа и после выхода.
         .task(id: session.isLoggedIn) {
             if session.isLoggedIn {
@@ -37,8 +39,10 @@ struct RootView: View {
     }
 
     /// Окно заслонки/блокировки — по входу, блокировке и активности сцены.
-    private func syncSecurityOverlay() {
-        securityOverlay.update(locked: session.isLoggedIn && lock.isLocked, inactive: scenePhase != .active)
+    private func syncSecurityOverlay() { syncSecurityOverlay(phase: scenePhase) }
+
+    private func syncSecurityOverlay(phase: ScenePhase) {
+        securityOverlay.update(locked: session.isLoggedIn && lock.isLocked, inactive: phase != .active)
     }
 
     /// Запасной путь: окно не создалось (нет сцены) — заслонка и блокировка в ZStack, как раньше
